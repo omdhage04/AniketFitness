@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Exercise Performance — AniketFitness')}"></head>
+<body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/client.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/client-layout :: header('Bench Press', '/client/workout-session')}"></header>
+
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+    <!-- Exercise Summary Card -->
+    <div class="anf-card anf-card-dark flex items-center justify-between gap-3" data-animate>
+      <div>
+        <span class="anf-caption text-anf-accent">Chest • Prescribed 4 × 10</span>
+        <h1 class="text-lg font-bold text-white mt-0.5">Barbell Bench Press</h1>
+      </div>
+      <div class="text-right shrink-0">
+        <span class="text-[11px] text-white/60 block">Total Volume</span>
+        <span id="exercise-total-volume" class="text-lg font-bold text-anf-accent tabular-nums">400 KG</span>
+      </div>
+    </div>
+
+    <!-- Previous Two Workout Sessions -->
+    <section class="grid grid-cols-2 gap-3" data-animate>
+      <div class="anf-card anf-card-compact">
+        <span class="anf-caption block">Prev 1 • 01 Nov</span>
+        <ul class="mt-2 space-y-1 tabular-nums text-xs font-medium">
+          <li>Set 1: 30 KG × 12</li>
+          <li>Set 2: 30 KG × 10</li>
+          <li>Set 3: 35 KG × 8</li>
+        </ul>
+      </div>
+      <div class="anf-card anf-card-compact">
+        <span class="anf-caption text-anf-accent block">Prev 2 • 08 Nov</span>
+        <ul class="mt-2 space-y-1 tabular-nums text-xs font-medium">
+          <li>Set 1: 35 KG × 12</li>
+          <li>Set 2: 35 KG × 10</li>
+          <li>Set 3: 40 KG × 8</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Rest Timer -->
+    <div class="anf-card anf-card-compact flex items-center justify-between gap-3" data-animate>
+      <div>
+        <span class="anf-caption block">Rest Timer</span>
+        <span id="rest-timer-display" class="text-sm font-semibold tabular-nums">90s recommended</span>
+      </div>
+      <button type="button" onclick="ClientUI.startRestTimer(90)" class="anf-btn anf-btn-primary anf-btn-sm shrink-0">
+        <i data-lucide="timer"></i>
+        <span>Start 90s</span>
+      </button>
+    </div>
+
+    <!-- 4 Immutable Set-Entry Blocks -->
+    <section class="space-y-2.5" data-animate>
+      <div class="flex items-center justify-between">
+        <h2 class="anf-card-title">Current Session Sets</h2>
+        <span class="anf-support-text text-xs">Saved sets are locked</span>
+      </div>
+
+      <div id="set-block-1" class="anf-card anf-card-compact flex items-center justify-between gap-2 opacity-90">
+        <div class="min-w-0">
+          <span class="text-xs font-semibold block">Set 1</span>
+          <span id="set-vol-1" data-set-volume class="text-[11px] font-semibold text-anf-success tabular-nums">400 KG</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="set-weight-1" type="number" value="40" disabled class="anf-input w-16 text-center tabular-nums px-1" />
+          <span class="text-xs text-anf-textMuted">×</span>
+          <input id="set-reps-1" type="number" value="10" disabled class="anf-input w-16 text-center tabular-nums px-1" />
+        </div>
+        <button id="set-btn-1" type="button" disabled class="anf-btn anf-btn-sm anf-btn-success shrink-0">Saved</button>
+      </div>
+
+      <div id="set-block-2" class="anf-card anf-card-compact border-anf-accent flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-xs font-semibold block">Set 2</span>
+          <span id="set-vol-2" data-set-volume class="text-[11px] font-semibold text-anf-textMuted tabular-nums">0 KG</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="set-weight-2" type="number" step="0.5" value="40" class="anf-input w-16 text-center tabular-nums px-1" />
+          <span class="text-xs text-anf-textMuted">×</span>
+          <input id="set-reps-2" type="number" value="10" class="anf-input w-16 text-center tabular-nums px-1" />
+        </div>
+        <button id="set-btn-2" type="button" onclick="ClientUI.submitSet(2)" class="anf-btn anf-btn-sm anf-btn-primary shrink-0">Save Set</button>
+      </div>
+
+      <div id="set-block-3" class="opacity-50 pointer-events-none anf-card anf-card-compact flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-xs font-semibold block">Set 3</span>
+          <span id="set-vol-3" data-set-volume class="text-[11px] font-semibold text-anf-textMuted tabular-nums">0 KG</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="set-weight-3" type="number" step="0.5" value="45" class="anf-input w-16 text-center tabular-nums px-1" />
+          <span class="text-xs text-anf-textMuted">×</span>
+          <input id="set-reps-3" type="number" value="8" class="anf-input w-16 text-center tabular-nums px-1" />
+        </div>
+        <button id="set-btn-3" type="button" onclick="ClientUI.submitSet(3)" class="anf-btn anf-btn-sm anf-btn-primary shrink-0">Save Set</button>
+      </div>
+
+      <div id="set-block-4" class="opacity-50 pointer-events-none anf-card anf-card-compact flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-xs font-semibold block">Set 4</span>
+          <span id="set-vol-4" data-set-volume class="text-[11px] font-semibold text-anf-textMuted tabular-nums">0 KG</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="set-weight-4" type="number" step="0.5" value="45" class="anf-input w-16 text-center tabular-nums px-1" />
+          <span class="text-xs text-anf-textMuted">×</span>
+          <input id="set-reps-4" type="number" value="6" class="anf-input w-16 text-center tabular-nums px-1" />
+        </div>
+        <button id="set-btn-4" type="button" onclick="ClientUI.submitSet(4)" class="anf-btn anf-btn-sm anf-btn-primary shrink-0">Save Set</button>
+      </div>
+    </section>
+
+    <div class="anf-card anf-card-compact flex items-start gap-3" data-animate>
+      <i data-lucide="info" class="w-4 h-4 text-anf-accent shrink-0 mt-0.5"></i>
+      <p class="anf-support-text"><strong class="text-anf-text dark:text-white">Coach Aniket's Form Tip:</strong> Keep shoulder blades retracted, feet planted firmly, and drive the bar up explosively.</p>
+    </div>
+  </main>
+
+  <nav th:replace="~{fragments/client-layout :: bottomNav('workout')}"></nav>
+  <script th:src="@{/js/ui.js}"></script>
+  <script th:src="@{/js/client.js}"></script>
+</body>
+</html>

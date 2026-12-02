@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Login — AniketFitness')}"></head>
+<body class="anf-auth-bg min-h-screen flex flex-col justify-between p-4 sm:p-6">
+
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+
+  <!-- Minimal Top Bar -->
+  <header class="max-w-5xl w-full mx-auto flex items-center justify-between" data-animate>
+    <div th:replace="~{fragments/ui-components :: brandLogo('/', '@fit_aniket0909')}"></div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="AnfTheme.toggle()" aria-label="Toggle Dark Mode" class="anf-btn anf-btn-icon anf-btn-icon-sm">
+        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+      </button>
+      <a th:href="@{/}" class="anf-btn anf-btn-secondary anf-btn-sm">
+        <i data-lucide="arrow-left"></i>
+        <span>Home</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Auth Frame -->
+  <main class="max-w-4xl w-full mx-auto my-auto py-6">
+    <div class="bg-white dark:bg-anf-surface border border-anf-border dark:border-white/10 rounded-2xl overflow-hidden grid lg:grid-cols-12 shadow-sm" data-animate>
+
+      <!-- Left Editorial / Brand Panel (adds depth, eliminates empty look) -->
+      <div class="lg:col-span-5 bg-anf-primary text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80"
+             alt="AniketFitness Training"
+             class="absolute inset-0 w-full h-full object-cover opacity-25 grayscale" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0F1419] via-[#0F1419]/80 to-[#0F1419]/60"></div>
+
+        <div class="relative z-10 space-y-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold tracking-wide text-white">
+            <span class="w-1.5 h-1.5 rounded-full bg-anf-accent"></span>
+            ANIKETFITNESS STUDIO
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight leading-snug">
+            Train with structure.<br />
+            <span class="text-anf-accent">Every rep accounted for.</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-white/70 leading-relaxed">
+            Unified access for members and Coach Aniket. Log sets, track progressive overload, and sync daily attendance.
+          </p>
+        </div>
+
+        <div class="relative z-10 pt-6 mt-6 border-t border-white/10 grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <span class="text-white/50 block">Active Tracking</span>
+            <span class="font-semibold text-white">9 Muscle Groups</span>
+          </div>
+          <div>
+            <span class="text-white/50 block">Coach</span>
+            <span class="font-semibold text-white">@fit_aniket0909</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Unified Login Form -->
+      <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-5">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-anf-text dark:text-white">Sign in</h1>
+          <p class="anf-support-text mt-1">Enter your registered mobile number or email.</p>
+        </div>
+
+        <form onsubmit="handleUnifiedLogin(event)" class="space-y-4">
+          <div class="anf-form-group">
+            <label for="login-identifier" class="anf-label">Mobile Number or Email</label>
+            <input id="login-identifier" type="text" required value="+91 98765 43210" placeholder="+91 98765 43210 or email" class="anf-input tabular-nums" />
+          </div>
+
+          <div class="anf-form-group">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="login-password" class="anf-label mb-0">Password</label>
+              <button type="button" onclick="AnfUI.toast('Password reset is handled via OTP or Coach Aniket')" class="text-xs font-semibold text-anf-accent hover:underline">Forgot password?</button>
+            </div>
+            <input id="login-password" type="password" required value="••••••••" placeholder="Enter password" class="anf-input" />
+          </div>
+
+          <!-- Circular Line-Arrow Launch Row -->
+          <div class="pt-2 flex items-center justify-between gap-3">
+            <div class="text-xs text-anf-textMuted">
+              New to AniketFitness? <a th:href="@{/register}" class="font-semibold text-anf-accent hover:underline">Create account</a>
+            </div>
+
+            <button type="submit" aria-label="Sign In to Dashboard" class="anf-circle-arrow-only" title="Sign In">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="12" x2="19" y2="12"></line>
+                <polyline points="13 6 19 12 13 18"></polyline>
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <div class="pt-4 border-t border-anf-border dark:border-white/10 flex items-center justify-between gap-2 text-xs text-anf-textMuted">
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-anf-accent"></i>
+            Auto-routed by member / trainer role
+          </span>
+          <a th:href="@{/register}" class="font-semibold text-anf-text dark:text-white hover:underline">Register →</a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="max-w-5xl w-full mx-auto text-center text-xs text-anf-textMuted py-2">
+    © 2026 AniketFitness • @fit_aniket0909
+  </footer>
+
+  <script th:src="@{/js/ui.js}"></script>
+  <script>
+    function handleUnifiedLogin(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('.anf-circle-arrow-only');
+      AnfUI.launchWithArrow(btn, '/client/dashboard');
+    }
+  </script>
+</body>
+</html>

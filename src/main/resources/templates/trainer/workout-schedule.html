@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Workout Schedule — AniketFitness Trainer')}"></head>
+<body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/trainer.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <aside th:replace="~{fragments/trainer-layout :: sidebar('trainer-schedule')}"></aside>
+  <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-schedule')}"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header th:replace="~{fragments/trainer-layout :: topbar('Workout Scheduling', 'Multi-client selection & weekly schedule planner')}"></header>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
+      <div class="grid lg:grid-cols-12 gap-5">
+        <!-- Multi-Client Selector -->
+        <section class="lg:col-span-5 anf-card space-y-4" data-animate>
+          <div class="flex items-center justify-between">
+            <h2 class="anf-section-title">Select Clients</h2>
+            <span class="anf-badge anf-badge-gold"><span id="selected-clients-count">2</span> Selected</span>
+          </div>
+
+          <div class="relative">
+            <input id="sched-client-search" oninput="TrainerUI.filterTable('sched-client-search', '.sched-client-item')" type="text" placeholder="Search clients..." class="anf-input pl-10" />
+            <i data-lucide="search" class="w-4 h-4 text-anf-textMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <label class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10 text-xs font-semibold cursor-pointer">
+            <span>Select All Filtered Clients</span>
+            <input type="checkbox" onchange="TrainerUI.toggleSelectAllClients(this, '.sched-cb')" class="w-4 h-4 accent-[#DC2626]" />
+          </label>
+
+          <div class="space-y-2 max-h-72 overflow-y-auto">
+            <label class="sched-client-item flex items-center justify-between p-3 rounded-xl border border-anf-border dark:border-white/10 cursor-pointer hover:border-anf-accent transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="anf-avatar anf-avatar-sm bg-anf-accentSoft text-anf-accent">RP</div>
+                <div><p class="font-semibold text-sm">Rohan Patil</p><p class="anf-support-text text-xs tabular-nums">ANF1024</p></div>
+              </div>
+              <input type="checkbox" checked onchange="TrainerUI.updateSelectedCount('.sched-cb', 'selected-clients-count')" class="sched-cb w-4 h-4 accent-[#DC2626]" />
+            </label>
+            <label class="sched-client-item flex items-center justify-between p-3 rounded-xl border border-anf-border dark:border-white/10 cursor-pointer hover:border-anf-accent transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="anf-avatar anf-avatar-sm bg-anf-accentSoft text-anf-accent">SD</div>
+                <div><p class="font-semibold text-sm">Siddharth Deshmukh</p><p class="anf-support-text text-xs tabular-nums">ANF1025</p></div>
+              </div>
+              <input type="checkbox" checked onchange="TrainerUI.updateSelectedCount('.sched-cb', 'selected-clients-count')" class="sched-cb w-4 h-4 accent-[#DC2626]" />
+            </label>
+            <label class="sched-client-item flex items-center justify-between p-3 rounded-xl border border-anf-border dark:border-white/10 cursor-pointer hover:border-anf-accent transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="anf-avatar anf-avatar-sm">AJ</div>
+                <div><p class="font-semibold text-sm">Aarav Joshi</p><p class="anf-support-text text-xs tabular-nums">ANF1027</p></div>
+              </div>
+              <input type="checkbox" onchange="TrainerUI.updateSelectedCount('.sched-cb', 'selected-clients-count')" class="sched-cb w-4 h-4 accent-[#DC2626]" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Weekly Schedule & Assignment -->
+        <section class="lg:col-span-7 anf-card space-y-5" data-animate>
+          <h2 class="anf-section-title">Assign &amp; Schedule Workout</h2>
+
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label class="anf-label">Template</label>
+              <select class="anf-select">
+                <option>Chest + Triceps</option>
+                <option>Back + Biceps</option>
+                <option>Legs &amp; Core</option>
+                <option>Shoulder + Abs</option>
+              </select>
+            </div>
+            <div>
+              <label class="anf-label">Schedule Date</label>
+              <input type="date" value="2026-11-30" class="anf-input tabular-nums" />
+            </div>
+            <div>
+              <label class="anf-label">Session Time (IST)</label>
+              <input type="time" value="07:00" class="anf-input tabular-nums" />
+            </div>
+          </div>
+
+          <div class="anf-btn-row">
+            <button type="button" onclick="AnfUI.toast('Assigned and activated for today', 'success')" class="anf-btn anf-btn-primary anf-btn-sm">
+              <i data-lucide="zap"></i>
+              <span>Activate Today</span>
+            </button>
+            <button type="button" onclick="AnfUI.toast('Scheduled for future date', 'success')" class="anf-btn anf-btn-secondary anf-btn-sm">
+              <i data-lucide="calendar"></i>
+              <span>Schedule for Later</span>
+            </button>
+          </div>
+
+          <div class="pt-4 border-t border-anf-divider dark:border-white/10 space-y-3">
+            <h3 class="anf-card-title">Weekly Schedule Matrix</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+              <div class="p-3 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10"><span class="anf-caption text-anf-accent block">MON</span><span class="font-semibold">Back + Biceps</span></div>
+              <div class="p-3 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10"><span class="anf-caption text-anf-accent block">TUE</span><span class="font-semibold">Chest + Triceps</span></div>
+              <div class="p-3 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10"><span class="anf-caption text-anf-accent block">WED</span><span class="font-semibold">Legs</span></div>
+              <div class="p-3 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10"><span class="anf-caption text-anf-accent block">THU</span><span class="font-semibold">Shoulder + Abs</span></div>
+              <div class="p-3 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10"><span class="anf-caption text-anf-accent block">FRI</span><span class="font-semibold">Chest + Triceps</span></div>
+              <div class="p-3 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10"><span class="anf-caption text-anf-accent block">SAT</span><span class="font-semibold">CrossFit</span></div>
+              <div class="p-3 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10 col-span-2"><span class="anf-caption block">SUN</span><span class="font-semibold text-anf-textMuted">Rest &amp; Recovery</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/ui.js}"></script>
+  <script th:src="@{/js/trainer.js}"></script>
+</body>
+</html>

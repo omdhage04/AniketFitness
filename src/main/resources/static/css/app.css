@@ -1,0 +1,1227 @@
+/* ==========================================================================
+   ANIKETFITNESS — TWITTER-MINIMALIST DESIGN SYSTEM v4.0
+   Default: Crisp Light Mode (#FFFFFF, #F7F9F9, #EFF3F4)
+   Primary Ink: #0F1419 | Accent: Premium Crimson Red (#DC2626)
+   Dark Mode: Twitter Lights Out (#000000, #16181C, #2F3336)
+   ========================================================================== */
+
+/* --- CSS Custom Properties --- */
+:root {
+  /* Core palette (Light Mode Default) */
+  --anf-bg: #FFFFFF;
+  --anf-surface: #FFFFFF;
+  --anf-surface-raised: #F7F9F9;
+  --anf-primary: #0F1419;
+  --anf-primary-soft: rgba(15, 20, 25, 0.05);
+  --anf-secondary: #272C30;
+  --anf-accent: #DC2626;
+  --anf-accent-hover: #B91C1C;
+  --anf-accent-soft: rgba(220, 38, 38, 0.08);
+
+  /* Text */
+  --anf-text: #0F1419;
+  --anf-text-secondary: #3E4144;
+  --anf-text-muted: #536471;
+  --anf-text-disabled: #9CA3AF;
+  --anf-text-inverse: #FFFFFF;
+
+  /* Borders (Twitter-style 1px hairlines) */
+  --anf-border: #EFF3F4;
+  --anf-border-strong: #CFD9DE;
+  --anf-divider: #EFF3F4;
+
+  /* Semantic */
+  --anf-success: #16A34A;
+  --anf-success-soft: rgba(22, 163, 74, 0.09);
+  --anf-warning: #D97706;
+  --anf-warning-soft: rgba(217, 119, 6, 0.09);
+  --anf-danger: #DC2626;
+  --anf-danger-soft: rgba(220, 38, 38, 0.08);
+  --anf-info: #1D9BF0;
+  --anf-info-soft: rgba(29, 155, 240, 0.08);
+
+  /* Layout */
+  --anf-radius-xs: 6px;
+  --anf-radius-sm: 8px;
+  --anf-radius-md: 12px;
+  --anf-radius-lg: 16px;
+  --anf-radius-xl: 20px;
+  --anf-radius-full: 9999px;
+
+  /* Shadows — Twitter-minimalist: flat hairlines by default, ultra-light lift on modals */
+  --anf-shadow-xs: none;
+  --anf-shadow-sm: 0 1px 3px rgba(15, 20, 25, 0.05);
+  --anf-shadow-md: 0 4px 14px rgba(15, 20, 25, 0.07);
+  --anf-shadow-lg: 0 8px 24px rgba(15, 20, 25, 0.09);
+  --anf-shadow-xl: 0 16px 48px rgba(15, 20, 25, 0.14);
+
+  /* Transitions */
+  --anf-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --anf-duration: 160ms;
+  --anf-duration-slow: 260ms;
+
+  /* Safe areas */
+  --anf-safe-top: env(safe-area-inset-top, 0px);
+  --anf-safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Header and bottom nav heights */
+  --anf-header-h: 56px;
+  --anf-bottomnav-h: 64px;
+  --anf-sidebar-w: 240px;
+}
+
+/* --- Dark Mode (Twitter Lights Out) --- */
+html.dark {
+  --anf-bg: #0b1018;
+  --anf-surface: #151d29;
+  --anf-surface-raised: #1b2634;
+  --anf-primary-soft: rgba(231, 233, 234, 0.08);
+  --anf-text: #E7E9EA;
+  --anf-text-secondary: #B0B3B8;
+  --anf-text-muted: #71767B;
+  --anf-text-disabled: #4B5055;
+  --anf-border: #2F3336;
+  --anf-border-strong: #3E4144;
+  --anf-divider: #2F3336;
+  --anf-shadow-xs: none;
+  --anf-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --anf-shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --anf-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+/* --- Architectural Background Pattern (Auth & Hero Screens) --- */
+.anf-auth-bg {
+  background-color: #F7F9F9;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(220, 38, 38, 0.06) 0px, transparent 50%),
+    radial-gradient(at 85% 85%, rgba(15, 20, 25, 0.05) 0px, transparent 50%),
+    radial-gradient(rgba(15, 20, 25, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+html.dark .anf-auth-bg {
+  background-color: #000000;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(220, 38, 38, 0.12) 0px, transparent 50%),
+    radial-gradient(at 85% 85%, rgba(255, 255, 255, 0.03) 0px, transparent 50%),
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+
+/* --- Global Reset --- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--anf-text);
+  background-color: var(--anf-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+::selection {
+  background-color: var(--anf-accent-soft);
+  color: var(--anf-text);
+}
+
+img, svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: var(--anf-accent);
+  text-decoration: none;
+  transition: color var(--anf-duration) var(--anf-ease);
+}
+a:hover {
+  color: var(--anf-accent-hover);
+}
+
+/* --- Utility --- */
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ==========================================================================
+   TYPOGRAPHY — Clean, precise hierarchy
+   ========================================================================== */
+.anf-page-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--anf-text);
+}
+.anf-section-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--anf-text);
+}
+.anf-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--anf-text);
+}
+.anf-label-text {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--anf-text-secondary);
+}
+.anf-support-text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--anf-text-muted);
+}
+.anf-caption {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--anf-text-muted);
+}
+
+@media (max-width: 480px) {
+  .anf-page-title { font-size: 21px; }
+}
+
+/* ==========================================================================
+   BUTTON SYSTEM — Pixel-perfect, touch-ready
+   ========================================================================== */
+.anf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--anf-radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: all var(--anf-duration) var(--anf-ease);
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  overflow: hidden;
+}
+.anf-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.anf-btn:active::after {
+  opacity: 0.08;
+}
+.anf-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.anf-btn:focus-visible {
+  outline: 2px solid var(--anf-accent);
+  outline-offset: 2px;
+}
+.anf-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.anf-btn svg, .anf-btn i {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Primary */
+.anf-btn-primary {
+  background-color: var(--anf-primary);
+  color: var(--anf-text-inverse);
+}
+.anf-btn-primary:hover:not(:disabled) {
+  background-color: var(--anf-secondary);
+}
+html.dark .anf-btn-primary {
+  background-color: var(--anf-accent);
+  color: var(--anf-primary);
+}
+html.dark .anf-btn-primary:hover:not(:disabled) {
+  background-color: var(--anf-accent-hover);
+}
+
+/* Secondary */
+.anf-btn-secondary {
+  background-color: var(--anf-surface);
+  color: var(--anf-text);
+  border-color: var(--anf-border);
+}
+.anf-btn-secondary:hover:not(:disabled) {
+  background-color: var(--anf-primary-soft);
+  border-color: var(--anf-border-strong);
+}
+
+/* Ghost */
+.anf-btn-ghost {
+  background-color: transparent;
+  color: var(--anf-text-secondary);
+}
+.anf-btn-ghost:hover:not(:disabled) {
+  background-color: var(--anf-primary-soft);
+  color: var(--anf-text);
+}
+
+/* Accent/Gold */
+.anf-btn-accent {
+  background-color: var(--anf-accent);
+  color: #FFFFFF;
+}
+.anf-btn-accent:hover:not(:disabled) {
+  background-color: var(--anf-accent-hover);
+}
+
+/* Danger */
+.anf-btn-danger {
+  background-color: var(--anf-danger);
+  color: #FFFFFF;
+}
+.anf-btn-danger:hover:not(:disabled) {
+  background-color: #C52B20;
+}
+
+/* Success */
+.anf-btn-success {
+  background-color: var(--anf-success);
+  color: #FFFFFF;
+}
+.anf-btn-success:hover:not(:disabled) {
+  background-color: #2D9148;
+}
+
+/* Outline */
+.anf-btn-outline {
+  background-color: transparent;
+  color: var(--anf-text);
+  border-color: var(--anf-border);
+}
+.anf-btn-outline:hover:not(:disabled) {
+  background-color: var(--anf-primary-soft);
+  border-color: var(--anf-border-strong);
+}
+
+/* Size variants */
+.anf-btn-xs {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: var(--anf-radius-xs);
+  gap: 5px;
+}
+.anf-btn-xs svg { width: 14px; height: 14px; }
+
+.anf-btn-sm {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: var(--anf-radius-xs);
+  gap: 6px;
+}
+.anf-btn-sm svg { width: 16px; height: 16px; }
+
+.anf-btn-lg {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 15px;
+  border-radius: var(--anf-radius-md);
+}
+
+.anf-btn-xl {
+  height: 52px;
+  padding: 0 28px;
+  font-size: 16px;
+  border-radius: var(--anf-radius-md);
+}
+
+/* Icon-only buttons */
+.anf-btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--anf-radius-sm);
+  background-color: var(--anf-surface);
+  color: var(--anf-text-secondary);
+  border: 1px solid var(--anf-border);
+}
+.anf-btn-icon:hover:not(:disabled) {
+  background-color: var(--anf-primary-soft);
+  color: var(--anf-text);
+}
+.anf-btn-icon-sm {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--anf-radius-xs);
+}
+.anf-btn-icon-sm svg { width: 16px; height: 16px; }
+
+/* Button group */
+.anf-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .anf-btn-mobile-full { width: 100%; }
+  .anf-btn-row-stack > .anf-btn { width: 100%; }
+  .anf-btn-lg { height: 46px; }
+  .anf-btn-xl { height: 48px; }
+}
+
+/* ==========================================================================
+   CARD SYSTEM — Kotak811-style: clean borders, minimal shadow, tight radius
+   ========================================================================== */
+.anf-card {
+  background-color: color-mix(in srgb, var(--anf-surface) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--anf-border-strong) 48%, transparent);
+  border-radius: var(--anf-radius-lg);
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(15, 20, 25, 0.045), inset 0 1px 0 rgba(255,255,255,0.58);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  transition: border-color var(--anf-duration) var(--anf-ease),
+              box-shadow var(--anf-duration) var(--anf-ease);
+}
+.anf-card-compact { padding: 16px; }
+.anf-card-flush { padding: 0; }
+
+.anf-card-interactive:hover {
+  border-color: var(--anf-accent);
+  box-shadow: var(--anf-shadow-sm);
+}
+.anf-card-interactive {
+  cursor: pointer;
+}
+
+/* Dark featured card (like Kotak811 premium section) */
+.anf-card-dark {
+  background: linear-gradient(145deg, rgba(36, 49, 66, 0.94), rgba(17, 25, 36, 0.92));
+  border-color: rgba(255,255,255,0.14);
+  color: var(--anf-text-inverse);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255,255,255,0.13);
+}
+html.dark .anf-card { box-shadow: 0 12px 32px rgba(0,0,0,0.20), inset 0 1px 0 rgba(255,255,255,0.055); }
+html.dark .anf-card-dark { background: linear-gradient(145deg, rgba(37,51,69,.94), rgba(19,29,42,.96)); }
+.anf-card-dark .anf-text-muted-override {
+  color: rgba(255,255,255,0.55);
+}
+
+/* Accent-highlighted card */
+.anf-card-accent {
+  border-left: 3px solid var(--anf-accent);
+}
+
+@media (max-width: 480px) {
+  .anf-card {
+    padding: 16px;
+    border-radius: var(--anf-radius-md);
+  }
+}
+
+/* ==========================================================================
+   STAT CARD — KPI tiles like Kotak811 balance widgets
+   ========================================================================== */
+.anf-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background-color: var(--anf-surface);
+  border: 1px solid var(--anf-border);
+  border-radius: var(--anf-radius-lg);
+  box-shadow: var(--anf-shadow-xs);
+}
+.anf-stat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--anf-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.anf-stat-icon svg { width: 18px; height: 18px; }
+.anf-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--anf-text);
+}
+.anf-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--anf-text-muted);
+  line-height: 1.3;
+}
+.anf-stat-change {
+  font-size: 12px;
+  font-weight: 600;
+}
+.anf-stat-change.up { color: var(--anf-success); }
+.anf-stat-change.down { color: var(--anf-danger); }
+
+/* ==========================================================================
+   FORM & INPUT SYSTEM
+   ========================================================================== */
+.anf-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--anf-text);
+  margin-bottom: 6px;
+}
+
+.anf-input, .anf-select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--anf-text);
+  background-color: var(--anf-surface);
+  border: 1px solid var(--anf-border);
+  border-radius: var(--anf-radius-sm);
+  transition: border-color var(--anf-duration) var(--anf-ease),
+              box-shadow var(--anf-duration) var(--anf-ease);
+  appearance: none;
+  -webkit-appearance: none;
+}
+.anf-input::placeholder {
+  color: var(--anf-text-disabled);
+}
+.anf-input:focus, .anf-select:focus {
+  outline: none;
+  border-color: var(--anf-primary);
+  box-shadow: 0 0 0 3px rgba(15, 15, 17, 0.08);
+}
+html.dark .anf-input:focus, html.dark .anf-select:focus {
+  border-color: var(--anf-accent);
+  box-shadow: 0 0 0 3px rgba(176, 141, 87, 0.15);
+}
+.anf-input:disabled {
+  background-color: var(--anf-primary-soft);
+  color: var(--anf-text-disabled);
+  cursor: not-allowed;
+}
+
+.anf-textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--anf-text);
+  background-color: var(--anf-surface);
+  border: 1px solid var(--anf-border);
+  border-radius: var(--anf-radius-sm);
+  resize: vertical;
+  transition: border-color var(--anf-duration) var(--anf-ease),
+              box-shadow var(--anf-duration) var(--anf-ease);
+}
+.anf-textarea:focus {
+  outline: none;
+  border-color: var(--anf-primary);
+  box-shadow: 0 0 0 3px rgba(15, 15, 17, 0.08);
+}
+
+.anf-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.anf-form-group + .anf-form-group { margin-top: 16px; }
+
+.anf-form-hint {
+  font-size: 12px;
+  color: var(--anf-text-muted);
+  margin-top: 4px;
+}
+.anf-form-error {
+  font-size: 12px;
+  color: var(--anf-danger);
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   TABLE SYSTEM
+   ========================================================================== */
+.anf-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--anf-border);
+  border-radius: var(--anf-radius-lg);
+  background-color: var(--anf-surface);
+}
+.anf-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.anf-table thead th {
+  padding: 12px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--anf-text-muted);
+  background-color: var(--anf-primary-soft);
+  border-bottom: 1px solid var(--anf-border);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+}
+.anf-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--anf-divider);
+  vertical-align: middle;
+}
+.anf-table tbody tr:last-child td { border-bottom: none; }
+.anf-table tbody tr {
+  transition: background-color 100ms ease;
+}
+.anf-table tbody tr:hover {
+  background-color: var(--anf-primary-soft);
+}
+
+/* Mobile responsive card-view for tables */
+@media (max-width: 640px) {
+  .anf-table-mobile-cards thead { display: none; }
+  .anf-table-mobile-cards tbody tr {
+    display: block;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--anf-divider);
+  }
+  .anf-table-mobile-cards tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: none;
+    font-size: 13px;
+  }
+  .anf-table-mobile-cards tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--anf-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    margin-right: 12px;
+  }
+}
+
+/* ==========================================================================
+   BADGE SYSTEM
+   ========================================================================== */
+.anf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--anf-radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1;
+}
+.anf-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.anf-badge-success { background-color: var(--anf-success-soft); color: var(--anf-success); }
+.anf-badge-success .anf-badge-dot { background-color: var(--anf-success); }
+.anf-badge-warning { background-color: var(--anf-warning-soft); color: #A37D1F; }
+html.dark .anf-badge-warning { color: var(--anf-warning); }
+.anf-badge-warning .anf-badge-dot { background-color: var(--anf-warning); }
+.anf-badge-danger { background-color: var(--anf-danger-soft); color: var(--anf-danger); }
+.anf-badge-danger .anf-badge-dot { background-color: var(--anf-danger); }
+.anf-badge-info { background-color: var(--anf-info-soft); color: var(--anf-info); }
+.anf-badge-info .anf-badge-dot { background-color: var(--anf-info); }
+.anf-badge-neutral { background-color: var(--anf-primary-soft); color: var(--anf-text-secondary); }
+.anf-badge-gold { background-color: var(--anf-accent-soft); color: var(--anf-accent); }
+html.dark .anf-badge-gold { color: #F87171; }
+
+/* ==========================================================================
+   AVATAR
+   ========================================================================== */
+.anf-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--anf-radius-full);
+  overflow: hidden;
+  background-color: var(--anf-primary-soft);
+  color: var(--anf-text-secondary);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.anf-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.anf-avatar-xs { width: 28px; height: 28px; font-size: 11px; }
+.anf-avatar-sm { width: 36px; height: 36px; font-size: 13px; }
+.anf-avatar-md { width: 44px; height: 44px; font-size: 15px; }
+.anf-avatar-lg { width: 56px; height: 56px; font-size: 18px; }
+.anf-avatar-xl { width: 72px; height: 72px; font-size: 22px; }
+
+/* ==========================================================================
+   CHIP / FILTER PILL — Like Kotak811 filter chips
+   ========================================================================== */
+.anf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--anf-radius-full);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--anf-border);
+  background-color: var(--anf-surface);
+  color: var(--anf-text-secondary);
+  transition: all var(--anf-duration) var(--anf-ease);
+  user-select: none;
+  white-space: nowrap;
+}
+.anf-chip:hover {
+  border-color: var(--anf-border-strong);
+  background-color: var(--anf-primary-soft);
+}
+.anf-chip.active, .anf-chip[data-active="true"] {
+  background-color: var(--anf-primary);
+  color: var(--anf-text-inverse);
+  border-color: var(--anf-primary);
+}
+html.dark .anf-chip.active {
+  background-color: var(--anf-accent);
+  color: var(--anf-primary);
+  border-color: var(--anf-accent);
+}
+.anf-chip svg { width: 14px; height: 14px; }
+
+/* ==========================================================================
+   LIST ITEM — Settings rows, navigation items like Kotak811 menu
+   ========================================================================== */
+.anf-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+  border-bottom: 1px solid var(--anf-divider);
+  text-decoration: none;
+  color: var(--anf-text);
+}
+.anf-list-item:hover {
+  background-color: var(--anf-primary-soft);
+}
+.anf-list-item:last-child {
+  border-bottom: none;
+}
+.anf-list-item-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--anf-radius-sm);
+  background-color: var(--anf-primary-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--anf-text-secondary);
+}
+.anf-list-item-icon svg { width: 20px; height: 20px; }
+.anf-list-item-content { flex: 1; min-width: 0; }
+.anf-list-item-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--anf-text);
+  line-height: 1.35;
+}
+.anf-list-item-sub {
+  font-size: 12px;
+  color: var(--anf-text-muted);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.anf-list-item-chevron {
+  color: var(--anf-text-disabled);
+  flex-shrink: 0;
+}
+.anf-list-item-chevron svg { width: 16px; height: 16px; }
+
+/* ==========================================================================
+   EMPTY STATE
+   ========================================================================== */
+.anf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 24px;
+  gap: 12px;
+}
+.anf-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--anf-radius-full);
+  background-color: var(--anf-primary-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--anf-text-muted);
+  margin-bottom: 4px;
+}
+.anf-empty-icon svg { width: 24px; height: 24px; }
+.anf-empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--anf-text);
+}
+.anf-empty-text {
+  font-size: 13px;
+  color: var(--anf-text-muted);
+  max-width: 280px;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   LOADING SKELETON — Shimmer like Kotak811
+   ========================================================================== */
+@keyframes anfShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.anf-skeleton {
+  background: linear-gradient(90deg,
+    var(--anf-primary-soft) 25%,
+    rgba(0,0,0,0.03) 50%,
+    var(--anf-primary-soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: anfShimmer 1.5s infinite ease-in-out;
+  border-radius: var(--anf-radius-xs);
+}
+.anf-skeleton-text { height: 14px; }
+.anf-skeleton-title { height: 20px; width: 60%; }
+.anf-skeleton-avatar { width: 44px; height: 44px; border-radius: var(--anf-radius-full); }
+.anf-skeleton-card { height: 120px; border-radius: var(--anf-radius-lg); }
+
+/* ==========================================================================
+   ANIMATIONS — Refined 150–200ms, Kotak811-level subtle
+   ========================================================================== */
+@keyframes anfFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes anfFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes anfScaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes anfSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes anfSlideDown {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+@keyframes anfPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.anf-reveal {
+  animation: anfFadeUp 200ms var(--anf-ease) both;
+}
+.anf-reveal-fast {
+  animation: anfFadeUp 150ms var(--anf-ease) both;
+}
+.anf-fade-in {
+  animation: anfFadeIn 200ms var(--anf-ease) both;
+}
+.anf-scale-in {
+  animation: anfScaleIn 200ms var(--anf-ease) both;
+}
+
+/* Staggered children */
+[data-animate] { opacity: 0; }
+[data-animate].anf-reveal { opacity: unset; }
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   PROGRESS RING
+   ========================================================================== */
+.progress-ring-circle {
+  transition: stroke-dashoffset 600ms var(--anf-ease);
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+
+/* ==========================================================================
+   CIRCULAR ARROW BUTTON — Launch CTA
+   ========================================================================== */
+.anf-circle-arrow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 4px 6px 4px 20px;
+  border-radius: var(--anf-radius-full);
+  background-color: var(--anf-primary);
+  color: var(--anf-text-inverse);
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all var(--anf-duration) var(--anf-ease);
+  box-shadow: var(--anf-shadow-md);
+  user-select: none;
+}
+.anf-circle-arrow-btn:hover {
+  background-color: var(--anf-secondary);
+  box-shadow: var(--anf-shadow-lg);
+}
+.anf-circle-arrow-btn:active {
+  transform: scale(0.98);
+}
+.anf-arrow-disc {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--anf-radius-full);
+  background-color: var(--anf-accent);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms var(--anf-ease);
+}
+.anf-circle-arrow-btn:hover .anf-arrow-disc {
+  transform: translateX(2px);
+}
+
+.anf-circle-arrow-only {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: var(--anf-radius-full);
+  background-color: var(--anf-primary);
+  color: var(--anf-text-inverse);
+  border: 1px solid rgba(176, 141, 87, 0.30);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 200ms var(--anf-ease);
+  box-shadow: var(--anf-shadow-md);
+}
+.anf-circle-arrow-only:hover {
+  background-color: var(--anf-secondary);
+  transform: scale(1.04);
+  box-shadow: var(--anf-shadow-lg);
+}
+.anf-circle-arrow-only.launching {
+  transform: scale(1.12);
+}
+
+/* ==========================================================================
+   LAUNCH CURTAIN — Full-screen transition
+   ========================================================================== */
+.anf-launch-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: #0F0F11;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--anf-ease);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.anf-launch-curtain.active {
+  opacity: 1;
+  pointer-events: all;
+}
+.anf-launch-curtain .anf-curtain-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--anf-radius-md);
+  background-color: #1C1C1F;
+  border: 1px solid rgba(176, 141, 87, 0.30);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--anf-accent);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  animation: anfPulse 1.2s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   MODAL / BOTTOM SHEET
+   ========================================================================== */
+.anf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity var(--anf-duration) var(--anf-ease);
+}
+.anf-modal-card {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 101;
+  width: calc(100% - 32px);
+  max-width: 440px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background-color: var(--anf-surface);
+  border: 1px solid var(--anf-border);
+  border-radius: var(--anf-radius-xl);
+  box-shadow: var(--anf-shadow-xl);
+  transition: transform var(--anf-duration-slow) var(--anf-ease),
+              opacity var(--anf-duration) var(--anf-ease);
+}
+.anf-modal-header {
+  padding: 20px 20px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.anf-modal-body {
+  padding: 16px 20px 20px;
+}
+.anf-modal-footer {
+  padding: 0 20px 20px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Bottom sheet (mobile) */
+.anf-bottom-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 101;
+  max-height: 85vh;
+  overflow-y: auto;
+  background-color: var(--anf-surface);
+  border-top: 1px solid var(--anf-border);
+  border-radius: var(--anf-radius-xl) var(--anf-radius-xl) 0 0;
+  box-shadow: var(--anf-shadow-xl);
+  transform: translateY(100%);
+  transition: transform 300ms var(--anf-ease);
+  padding: 12px 20px 24px;
+  padding-bottom: calc(24px + var(--anf-safe-bottom));
+}
+.anf-bottom-sheet.open {
+  transform: translateY(0);
+}
+.anf-bottom-sheet-handle {
+  width: 36px;
+  height: 4px;
+  background-color: var(--anf-border-strong);
+  border-radius: var(--anf-radius-full);
+  margin: 0 auto 16px;
+}
+
+/* ==========================================================================
+   TAB BAR — Segmented control
+   ========================================================================== */
+.anf-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background-color: var(--anf-primary-soft);
+  border-radius: var(--anf-radius-sm);
+}
+.anf-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--anf-text-muted);
+  border-radius: var(--anf-radius-xs);
+  cursor: pointer;
+  transition: all var(--anf-duration) var(--anf-ease);
+  border: none;
+  background: transparent;
+  white-space: nowrap;
+}
+.anf-tab:hover { color: var(--anf-text); }
+.anf-tab.active {
+  background-color: var(--anf-surface);
+  color: var(--anf-text);
+  font-weight: 600;
+  box-shadow: var(--anf-shadow-xs);
+}
+
+/* ==========================================================================
+   TOAST NOTIFICATION
+   ========================================================================== */
+.anf-toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background-color: var(--anf-primary);
+  color: var(--anf-text-inverse);
+  border-radius: var(--anf-radius-full);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--anf-shadow-lg);
+  opacity: 0;
+  transform: translateX(-50%) translateY(-8px);
+  transition: all 200ms var(--anf-ease);
+  pointer-events: none;
+  max-width: 90%;
+}
+html.dark .anf-toast {
+  background-color: var(--anf-surface-raised);
+  border: 1px solid var(--anf-border);
+}
+.anf-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+.anf-toast-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   DIVIDER
+   ========================================================================== */
+.anf-divider {
+  height: 1px;
+  background-color: var(--anf-divider);
+  border: none;
+  margin: 0;
+}
+
+/* ==========================================================================
+   SECTION SPACING
+   ========================================================================== */
+.anf-section { margin-bottom: 24px; }
+.anf-section-sm { margin-bottom: 16px; }
+.anf-section-lg { margin-bottom: 32px; }
+
+/* ==========================================================================
+   PAGE CONTAINER — Consistent page content wrapper
+   ========================================================================== */
+.anf-page {
+  min-height: 100vh;
+  padding-bottom: 24px;
+}
+.anf-page-padded {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+@media (min-width: 768px) {
+  .anf-page-padded {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .anf-page-padded {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+/* ==========================================================================
+   SCROLLBAR CUSTOM (desktop)
+   ========================================================================== */
+@media (min-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--anf-border-strong);
+    border-radius: var(--anf-radius-full);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--anf-text-muted);
+  }
+}

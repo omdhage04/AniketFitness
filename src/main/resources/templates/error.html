@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Error — AniketFitness')}"></head>
+<body class="min-h-screen flex items-center justify-center p-4 bg-anf-bg dark:bg-anf-primary">
+  <div class="anf-card max-w-md w-full text-center space-y-4" data-animate>
+    <div class="anf-empty-icon mx-auto bg-anf-dangerSoft text-anf-danger">
+      <i data-lucide="alert-circle"></i>
+    </div>
+    <div>
+      <h1 class="anf-section-title">Page Not Available</h1>
+      <p class="anf-support-text mt-1.5">The requested page could not be found or encountered an unexpected error.</p>
+    </div>
+    <div class="anf-btn-row pt-1">
+      <a th:href="@{/}" class="anf-btn anf-btn-secondary flex-1">Back Home</a>
+      <a th:href="@{/client/dashboard}" class="anf-btn anf-btn-primary flex-1">Client Dashboard</a>
+    </div>
+  </div>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

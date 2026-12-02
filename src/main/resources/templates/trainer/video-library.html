@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Video Library — AniketFitness Trainer')}"></head>
+<body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/trainer.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <aside th:replace="~{fragments/trainer-layout :: sidebar('trainer-videos')}"></aside>
+  <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-videos')}"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header th:replace="~{fragments/trainer-layout :: topbar('Exercise Video Library', 'Private 24-hour client video sharing & access control')}"></header>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-animate>
+        <div class="relative flex-1 max-w-md">
+          <input id="vid-search" oninput="TrainerUI.filterTable('vid-search', '.vid-card')" type="text" placeholder="Search exercise videos..." class="anf-input pl-10" />
+          <i data-lucide="search" class="w-4 h-4 text-anf-textMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+        <button type="button" onclick="AnfUI.openModal('add-video-modal')" class="anf-btn anf-btn-primary anf-btn-mobile-full">
+          <i data-lucide="plus"></i>
+          <span>Add Video</span>
+        </button>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="vid-card anf-card anf-card-flush overflow-hidden" data-animate>
+          <div class="relative h-40 bg-anf-primary">
+            <img src="https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=600&q=80" alt="Bench Press" class="w-full h-full object-cover opacity-75 grayscale" />
+            <span class="anf-badge bg-anf-primary/85 text-white absolute top-3 left-3">Chest</span>
+            <span class="anf-badge bg-anf-accent text-anf-primary absolute bottom-3 right-3">24h Share Ready</span>
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <h3 class="anf-card-title">Barbell Bench Press — Form Breakdown</h3>
+              <p class="anf-support-text mt-0.5">Shared with 3 clients • Expires in 18h</p>
+            </div>
+            <button type="button" onclick="AnfUI.openModal('share-video-modal')" class="anf-btn anf-btn-primary anf-btn-sm w-full">
+              <i data-lucide="share-2"></i>
+              <span>Share with Client (24h)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="vid-card anf-card anf-card-flush overflow-hidden" data-animate>
+          <div class="relative h-40 bg-anf-primary">
+            <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=600&q=80" alt="Squats" class="w-full h-full object-cover opacity-75 grayscale" />
+            <span class="anf-badge bg-anf-primary/85 text-white absolute top-3 left-3">Legs</span>
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <h3 class="anf-card-title">Barbell Squat — Depth &amp; Bracing</h3>
+              <p class="anf-support-text mt-0.5">Private Signed URL • Active</p>
+            </div>
+            <button type="button" onclick="AnfUI.openModal('share-video-modal')" class="anf-btn anf-btn-primary anf-btn-sm w-full">
+              <i data-lucide="share-2"></i>
+              <span>Share with Client (24h)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Share Video Modal -->
+  <div id="share-video-modal" class="hidden opacity-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-opacity duration-200">
+    <div data-modal-card class="anf-card w-full max-w-md space-y-4 shadow-2xl transform transition-all duration-200 scale-95">
+      <div class="flex items-center justify-between">
+        <h3 class="anf-section-title">Schedule 24-Hour Video Share</h3>
+        <button type="button" onclick="AnfUI.closeModal('share-video-modal')" class="anf-btn anf-btn-icon anf-btn-icon-sm"><i data-lucide="x"></i></button>
+      </div>
+      <form onsubmit="event.preventDefault(); AnfUI.closeModal('share-video-modal'); AnfUI.toast('Video scheduled with 24-hour auto-expiry', 'success');" class="space-y-3">
+        <div><label class="anf-label">Select Client</label><select class="anf-select"><option>Rohan Patil (ANF1024)</option><option>Siddharth Deshmukh (ANF1025)</option></select></div>
+        <div><label class="anf-label">Activation Date</label><input type="date" value="2026-11-30" class="anf-input tabular-nums" /></div>
+        <p class="anf-support-text">Access automatically expires 24 hours after the scheduled activation timestamp.</p>
+        <div class="anf-btn-row justify-end pt-2">
+          <button type="button" onclick="AnfUI.closeModal('share-video-modal')" class="anf-btn anf-btn-secondary">Cancel</button>
+          <button type="submit" class="anf-btn anf-btn-primary">Confirm 24h Share</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Video Modal -->
+  <div id="add-video-modal" class="hidden opacity-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-opacity duration-200">
+    <div data-modal-card class="anf-card w-full max-w-md space-y-4 shadow-2xl transform transition-all duration-200 scale-95">
+      <div class="flex items-center justify-between">
+        <h3 class="anf-section-title">Add Exercise Video</h3>
+        <button type="button" onclick="AnfUI.closeModal('add-video-modal')" class="anf-btn anf-btn-icon anf-btn-icon-sm"><i data-lucide="x"></i></button>
+      </div>
+      <form onsubmit="event.preventDefault(); AnfUI.closeModal('add-video-modal'); AnfUI.toast('Video added to library', 'success');" class="space-y-3">
+        <div><label class="anf-label">Video Title</label><input type="text" required placeholder="Video Title" class="anf-input" /></div>
+        <div><label class="anf-label">Exercise</label><select class="anf-select"><option>Bench Press</option><option>Squats</option><option>Leg Press</option><option>Shoulder Press</option></select></div>
+        <div><label class="anf-label">Private Storage Reference</label><input type="url" required placeholder="https://..." class="anf-input" /></div>
+        <div class="anf-btn-row justify-end pt-2">
+          <button type="button" onclick="AnfUI.closeModal('add-video-modal')" class="anf-btn anf-btn-secondary">Cancel</button>
+          <button type="submit" class="anf-btn anf-btn-primary">Save Video</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/ui.js}"></script>
+  <script th:src="@{/js/trainer.js}"></script>
+</body>
+</html>

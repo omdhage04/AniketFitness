@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('AniketFitness | Personal Training with Coach Aniket')}"></head>
+<body class="min-h-screen flex flex-col bg-anf-bg dark:bg-anf-primary">
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/public-nav :: navbar('index')}"></header>
+
+  <main class="flex-1 flex items-center">
+    <section class="anf-auth-bg w-full min-h-[70vh] flex items-center" aria-labelledby="home-title">
+      <div class="max-w-5xl w-full mx-auto px-5 sm:px-8 py-16 sm:py-24 grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6" data-animate>
+          <span class="anf-badge anf-badge-gold"><span class="anf-badge-dot bg-anf-accent"></span>Personal training, made personal</span>
+          <h1 id="home-title" class="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.08] text-anf-text dark:text-white">A stronger you,<br /><span class="text-anf-accent">built with purpose.</span></h1>
+          <p class="text-base sm:text-lg text-anf-textSecondary dark:text-white/70 leading-relaxed max-w-xl">Personal coaching by Aniket. Thoughtful training plans, clear progress tracking, and expert support to help you stay consistent.</p>
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a th:href="@{/login}" class="anf-btn anf-btn-primary anf-btn-lg"><span>Get started</span><i data-lucide="arrow-right"></i></a>
+            <a th:href="@{/public/about}" class="anf-btn anf-btn-outline anf-btn-lg">Meet your coach</a>
+          </div>
+          <p class="text-sm text-anf-textMuted pt-2">Personal training · Strength coaching · Progress you can see</p>
+        </div>
+        <aside class="lg:col-span-5" aria-label="About your coach" data-animate>
+          <div class="anf-card anf-card-dark space-y-5">
+            <div class="flex items-center gap-4">
+              <img src="https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&amp;fit=crop&amp;w=240&amp;q=80" alt="Coach Aniket, personal trainer" width="64" height="64" fetchpriority="high" decoding="async" class="w-16 h-16 rounded-full object-cover object-top border-2 border-anf-accent shrink-0" />
+              <div><span class="anf-caption text-white/60">Your coach</span><h2 class="text-xl font-bold tracking-tight text-white">Aniket</h2><p class="text-sm text-white/60">Personal trainer &amp; strength coach</p></div>
+            </div>
+            <p class="text-sm text-white/80 leading-relaxed">Training that meets you where you are and helps you build strength, confidence, and lasting habits.</p>
+            <a th:href="@{/public/contact}" class="anf-btn anf-btn-accent w-full">Talk about coaching<i data-lucide="arrow-up-right"></i></a>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <footer th:replace="~{fragments/public-nav :: footer}"></footer>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

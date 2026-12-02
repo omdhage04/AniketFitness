@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+  <!-- Brand Logo Component (link variant used by public-nav) -->
+  <a th:fragment="brandLogo(href, subtitle)" th:href="@{${href}}" class="flex items-center gap-2.5 no-underline group">
+    <div class="w-9 h-9 rounded-xl bg-anf-primary dark:bg-anf-secondary border border-anf-accent/35 text-anf-accent flex items-center justify-center font-bold text-xs tracking-tight transition-transform duration-150 group-hover:scale-105">
+      AF
+    </div>
+    <div>
+      <div class="flex items-center gap-1.5">
+        <span class="font-bold text-sm tracking-tight text-anf-text dark:text-white leading-none">AniketFitness</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-anf-accent"></span>
+      </div>
+      <span class="text-[11px] text-anf-textMuted block leading-none mt-1" th:text="${subtitle}">Personal Training</span>
+    </div>
+  </a>
+
+  <!-- Brand Logo Component (compact size variant) -->
+  <div th:fragment="brand-logo(size)" class="flex items-center gap-2.5">
+    <div th:classappend="${size == 'lg'} ? 'w-10 h-10 text-sm' : 'w-8 h-8 text-xs'"
+         class="rounded-xl bg-anf-primary flex items-center justify-center text-anf-accent font-bold tracking-tight border border-anf-accent/30">
+      AF
+    </div>
+    <div>
+      <div th:classappend="${size == 'lg'} ? 'text-base' : 'text-sm'"
+           class="font-bold tracking-tight text-anf-text dark:text-white leading-none">AniketFitness</div>
+      <div class="text-[11px] text-anf-textMuted leading-none mt-0.5">Personal Training</div>
+    </div>
+  </div>
+
+  <!-- Toast Notification (include once per page) -->
+  <div th:fragment="toast"
+       id="app-toast"
+       class="anf-toast"
+       role="status"
+       aria-live="polite">
+    <span id="app-toast-dot" class="anf-toast-dot" style="background-color: var(--anf-accent);"></span>
+    <span id="app-toast-text">Updated</span>
+  </div>
+
+</body>
+</html>

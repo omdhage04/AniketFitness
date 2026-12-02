@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+  <!-- Public Sticky Navbar (Kotak811-inspired clean minimal header) -->
+  <header th:fragment="navbar(activePage)" class="sticky top-0 z-40 bg-white/92 dark:bg-anf-primary/92 backdrop-blur-md border-b border-anf-border dark:border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div th:replace="~{fragments/ui-components :: brandLogo('/', 'Personal Training Platform')}"></div>
+
+      <nav class="hidden md:flex items-center gap-1 text-[13.5px] font-medium" aria-label="Public Navigation">
+        <a th:href="@{/}"
+           th:classappend="${activePage == 'index'} ? 'bg-anf-bg dark:bg-anf-secondary text-anf-primary dark:text-anf-accent font-semibold' : 'text-anf-textMuted hover:text-anf-text dark:hover:text-white'"
+           class="px-3.5 py-2 rounded-lg transition-colors">Home</a>
+        <a th:href="@{/public/about}"
+           th:classappend="${activePage == 'about'} ? 'bg-anf-bg dark:bg-anf-secondary text-anf-primary dark:text-anf-accent font-semibold' : 'text-anf-textMuted hover:text-anf-text dark:hover:text-white'"
+           class="px-3.5 py-2 rounded-lg transition-colors">Coach Profile</a>
+        <a th:href="@{/public/fitness-mindset}"
+           th:classappend="${activePage == 'mindset'} ? 'bg-anf-bg dark:bg-anf-secondary text-anf-primary dark:text-anf-accent font-semibold' : 'text-anf-textMuted hover:text-anf-text dark:hover:text-white'"
+           class="px-3.5 py-2 rounded-lg transition-colors">Fitness Mindset</a>
+        <a th:href="@{/public/contact}"
+           th:classappend="${activePage == 'contact'} ? 'bg-anf-bg dark:bg-anf-secondary text-anf-primary dark:text-anf-accent font-semibold' : 'text-anf-textMuted hover:text-anf-text dark:hover:text-white'"
+           class="px-3.5 py-2 rounded-lg transition-colors">Contact &amp; PT</a>
+      </nav>
+
+      <div class="anf-btn-row">
+        <button type="button" onclick="AnfTheme.toggle()" aria-label="Toggle Dark Mode" class="anf-btn anf-btn-icon" title="Toggle Theme">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+        <a th:href="@{/register}" class="anf-btn anf-btn-secondary anf-btn-sm hidden sm:inline-flex">Register</a>
+        <a th:href="@{/login}" class="anf-btn anf-btn-primary anf-btn-sm">
+          <i data-lucide="log-in"></i>
+          <span>Login</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Mobile Sub-nav strip -->
+    <div class="md:hidden px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs font-medium">
+      <a th:href="@{/}"
+         th:classappend="${activePage == 'index'} ? 'bg-anf-primary text-white dark:bg-anf-accent dark:text-anf-primary font-semibold' : 'bg-anf-bg dark:bg-anf-secondary text-anf-textMuted'"
+         class="px-3.5 py-1.5 rounded-full shrink-0 transition-colors">Home</a>
+      <a th:href="@{/public/about}"
+         th:classappend="${activePage == 'about'} ? 'bg-anf-primary text-white dark:bg-anf-accent dark:text-anf-primary font-semibold' : 'bg-anf-bg dark:bg-anf-secondary text-anf-textMuted'"
+         class="px-3.5 py-1.5 rounded-full shrink-0 transition-colors">Coach Profile</a>
+      <a th:href="@{/public/fitness-mindset}"
+         th:classappend="${activePage == 'mindset'} ? 'bg-anf-primary text-white dark:bg-anf-accent dark:text-anf-primary font-semibold' : 'bg-anf-bg dark:bg-anf-secondary text-anf-textMuted'"
+         class="px-3.5 py-1.5 rounded-full shrink-0 transition-colors">Mindset</a>
+      <a th:href="@{/public/contact}"
+         th:classappend="${activePage == 'contact'} ? 'bg-anf-primary text-white dark:bg-anf-accent dark:text-anf-primary font-semibold' : 'bg-anf-bg dark:bg-anf-secondary text-anf-textMuted'"
+         class="px-3.5 py-1.5 rounded-full shrink-0 transition-colors">Contact &amp; PT</a>
+    </div>
+  </header>
+
+  <!-- Public Footer -->
+  <footer th:fragment="footer" class="border-t border-anf-border dark:border-white/10 bg-white dark:bg-anf-primary py-10 mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-5">
+      <div th:replace="~{fragments/ui-components :: brandLogo('/', 'Train Harder. Track Every Rep.')}"></div>
+      <div class="flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-anf-textMuted">
+        <a th:href="@{/public/about}" class="hover:text-anf-primary dark:hover:text-anf-accent transition-colors">Coach Profile</a>
+        <a th:href="@{/public/fitness-mindset}" class="hover:text-anf-primary dark:hover:text-anf-accent transition-colors">Mindset</a>
+        <a th:href="@{/public/contact}" class="hover:text-anf-primary dark:hover:text-anf-accent transition-colors">Contact</a>
+        <a th:href="@{/trainer/dashboard}" class="hover:text-anf-primary dark:hover:text-anf-accent transition-colors">Trainer Portal</a>
+        <a th:href="@{/client/dashboard}" class="hover:text-anf-primary dark:hover:text-anf-accent transition-colors">Client App</a>
+      </div>
+      <p class="text-xs text-anf-textMuted tabular-nums">© 2026 AniketFitness • @fit_aniket0909</p>
+    </div>
+  </footer>
+
+</body>
+</html>

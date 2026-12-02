@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Contact & Personal Training — AniketFitness')}"></head>
+<body class="min-h-screen flex flex-col bg-anf-bg dark:bg-anf-primary">
+
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/public-nav :: navbar('contact')}"></header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div>
+      <span class="anf-caption text-anf-accent">Direct Channels</span>
+      <h1 class="anf-page-title mt-1">Contact for Personal Training</h1>
+      <p class="anf-support-text mt-1">Get proper fitness guidance with personalized workout plans, diet guidance and professional support.</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="anf-card anf-card-flush overflow-hidden self-start" data-animate>
+        <a href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer" class="anf-list-item">
+          <span class="anf-list-item-icon bg-anf-successSoft text-anf-success">
+            <i data-lucide="message-circle"></i>
+          </span>
+          <div class="anf-list-item-content">
+            <p class="anf-list-item-title">WhatsApp</p>
+            <p class="anf-list-item-sub tabular-nums">+91 98765 43210</p>
+          </div>
+          <span class="anf-btn anf-btn-outline anf-btn-xs">Chat <i data-lucide="external-link"></i></span>
+        </a>
+
+        <a href="https://www.instagram.com/fit_aniket0909/" target="_blank" rel="noopener noreferrer" class="anf-list-item">
+          <span class="anf-list-item-icon bg-anf-accentSoft text-anf-accent">
+            <i data-lucide="instagram"></i>
+          </span>
+          <div class="anf-list-item-content">
+            <p class="anf-list-item-title">Instagram</p>
+            <p class="anf-list-item-sub">@fit_aniket0909</p>
+          </div>
+          <span class="anf-btn anf-btn-outline anf-btn-xs">Follow <i data-lucide="external-link"></i></span>
+        </a>
+
+        <a href="mailto:coach@aniketfitness.com" class="anf-list-item">
+          <span class="anf-list-item-icon bg-anf-infoSoft text-anf-info">
+            <i data-lucide="mail"></i>
+          </span>
+          <div class="anf-list-item-content">
+            <p class="anf-list-item-title">Email</p>
+            <p class="anf-list-item-sub">coach@aniketfitness.com</p>
+          </div>
+          <span class="anf-btn anf-btn-outline anf-btn-xs">Mail <i data-lucide="external-link"></i></span>
+        </a>
+      </div>
+
+      <form onsubmit="event.preventDefault(); AnfUI.toast('Inquiry sent to Coach Aniket', 'success'); this.reset();" class="anf-card space-y-4" data-animate>
+        <h2 class="anf-section-title">Request Personal Training</h2>
+        <div class="anf-form-group">
+          <label for="pt-name" class="anf-label">Full Name</label>
+          <input id="pt-name" type="text" required placeholder="Your full name" class="anf-input" />
+        </div>
+        <div class="anf-form-group">
+          <label for="pt-phone" class="anf-label">Phone / WhatsApp</label>
+          <input id="pt-phone" type="tel" required placeholder="+91 98765 43210" class="anf-input tabular-nums" />
+        </div>
+        <div class="anf-form-group">
+          <label for="pt-goal" class="anf-label">Fitness Goal</label>
+          <select id="pt-goal" class="anf-select">
+            <option>Fat Loss &amp; Conditioning</option>
+            <option>Muscle Hypertrophy</option>
+            <option>Strength &amp; Power</option>
+            <option>General Fitness &amp; Lifestyle</option>
+          </select>
+        </div>
+        <button type="submit" class="anf-btn anf-btn-primary anf-btn-lg w-full">
+          <span>Submit Inquiry</span>
+          <i data-lucide="send"></i>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/public-nav :: footer}"></footer>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

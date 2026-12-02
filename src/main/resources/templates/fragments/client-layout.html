@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+  <!-- Client Top Header (Kotak811-inspired clean sticky header) -->
+  <header th:fragment="header(pageTitle, backUrl)" class="sticky top-0 z-30 h-14 px-4 bg-white/92 dark:bg-anf-primary/92 backdrop-blur-md border-b border-anf-border dark:border-white/10 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a th:if="${backUrl != null}" th:href="@{${backUrl}}" class="anf-btn anf-btn-icon anf-btn-icon-sm shrink-0" aria-label="Go Back">
+        <i data-lucide="arrow-left"></i>
+      </a>
+      <span th:if="${backUrl != null}" class="font-bold text-[15px] tracking-tight text-anf-text dark:text-white truncate" th:text="${pageTitle}">Back</span>
+
+      <a th:if="${backUrl == null}" th:href="@{/client/dashboard}" class="flex items-center gap-2.5 no-underline">
+        <div class="w-8 h-8 rounded-xl bg-anf-primary dark:bg-anf-secondary border border-anf-accent/40 text-anf-accent flex items-center justify-center font-bold text-xs">AF</div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-sm tracking-tight text-anf-text dark:text-white leading-none">AniketFitness</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-anf-accent"></span>
+          </div>
+          <span class="text-[10.5px] text-anf-textMuted block leading-none mt-1">@fit_aniket0909</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="anf-btn-row shrink-0">
+      <a th:href="@{/trainer/dashboard}" class="anf-btn anf-btn-outline anf-btn-xs hidden sm:inline-flex">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Trainer</span>
+      </a>
+      <button type="button" onclick="AnfTheme.toggle()" aria-label="Toggle Theme" class="anf-btn anf-btn-icon anf-btn-icon-sm">
+        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+      </button>
+      <a th:href="@{/client/notifications}" class="anf-btn anf-btn-icon anf-btn-icon-sm relative" aria-label="Notifications">
+        <i data-lucide="bell" class="w-4 h-4"></i>
+        <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-anf-accent"></span>
+      </a>
+      <a th:href="@{/client/profile}" class="w-8 h-8 rounded-full overflow-hidden border border-anf-accent/60 shrink-0">
+        <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=200&q=80" alt="Client Avatar" class="w-full h-full object-cover" />
+      </a>
+    </div>
+  </header>
+
+  <!-- Sticky 5-Item Mobile Bottom Navigation -->
+  <nav th:fragment="bottomNav(activeTab)" aria-label="Client Navigation" class="anf-bottomnav">
+    <div class="max-w-lg mx-auto w-full h-full px-1 flex items-center justify-around">
+      <a th:href="@{/client/dashboard}" th:classappend="${activeTab == 'home'} ? 'active' : ''" class="anf-bottomnav-item">
+        <i data-lucide="home"></i>
+        <span class="anf-bottomnav-label">Home</span>
+      </a>
+      <a th:href="@{/client/workout-session}" th:classappend="${activeTab == 'workout'} ? 'active' : ''" class="anf-bottomnav-item">
+        <i data-lucide="dumbbell"></i>
+        <span class="anf-bottomnav-label">Workout</span>
+      </a>
+      <a th:href="@{/client/my-progress}" th:classappend="${activeTab == 'progress'} ? 'active' : ''" class="anf-bottomnav-item">
+        <i data-lucide="trending-up"></i>
+        <span class="anf-bottomnav-label">Progress</span>
+      </a>
+      <a th:href="@{/client/shared-videos}" th:classappend="${activeTab == 'videos'} ? 'active' : ''" class="anf-bottomnav-item">
+        <i data-lucide="video"></i>
+        <span class="anf-bottomnav-label">Videos</span>
+      </a>
+      <a th:href="@{/client/profile}" th:classappend="${activeTab == 'profile'} ? 'active' : ''" class="anf-bottomnav-item">
+        <i data-lucide="user"></i>
+        <span class="anf-bottomnav-label">Profile</span>
+      </a>
+    </div>
+  </nav>
+
+</body>
+</html>

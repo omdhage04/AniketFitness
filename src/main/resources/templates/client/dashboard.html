@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Client Dashboard — AniketFitness')}"></head>
+<body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/client.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/client-layout :: header('Home', null)}"></header>
+
+  <main class="max-w-lg mx-auto p-4 space-y-5">
+    <!-- Greeting -->
+    <div class="flex items-center justify-between gap-2 pt-1" data-animate>
+      <div>
+        <p class="anf-support-text tabular-nums">Sun, Nov 29 • Member #ANF1024</p>
+        <h1 class="anf-page-title mt-0.5">Good Morning, Rohan</h1>
+      </div>
+      <a th:href="@{/client/attendance}" class="anf-btn anf-btn-secondary anf-btn-sm shrink-0">
+        <i data-lucide="check-circle-2" class="text-anf-success"></i>
+        <span>Confirm</span>
+      </a>
+    </div>
+
+    <!-- Hero Workout Card (Matte Black + Champagne Gold) -->
+    <div class="anf-card anf-card-dark space-y-4" data-animate>
+      <div class="flex items-center justify-between">
+        <span class="anf-badge bg-white/10 text-anf-accent border border-anf-accent/30">Active Today</span>
+        <span class="text-xs font-medium text-white/70 tabular-nums">2/8 Exercises Done</span>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-bold tracking-tight text-white">Chest &amp; Triceps</h2>
+        <div class="flex items-center gap-3 mt-1.5 text-xs text-white/65 tabular-nums">
+          <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-anf-accent"></i> 45 min</span>
+          <span>•</span>
+          <span>8 Exercises</span>
+          <span>•</span>
+          <span>7:00 AM</span>
+        </div>
+      </div>
+
+      <a th:href="@{/client/workout-session}" class="anf-btn anf-btn-accent anf-btn-lg w-full text-white font-bold">
+        <span>Start Workout</span>
+        <i data-lucide="arrow-right"></i>
+      </a>
+    </div>
+
+    <!-- Today's Progress Ring -->
+    <section class="anf-card space-y-4" data-animate>
+      <div class="flex items-center justify-between">
+        <h2 class="anf-card-title">Today's Progress</h2>
+        <a th:href="@{/client/workout-history}" class="anf-btn anf-btn-outline anf-btn-xs">History</a>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="relative w-20 h-20 flex items-center justify-center shrink-0">
+          <svg class="w-20 h-20" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="6.5" fill="transparent" class="text-anf-border dark:text-white/10" />
+            <circle cx="40" cy="40" r="34" stroke="#DC2626" stroke-width="6.5" stroke-linecap="round" fill="transparent" stroke-dasharray="213.6" stroke-dashoffset="59.8" class="progress-ring-circle" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="text-base font-bold tabular-nums">72%</span>
+            <span class="text-[10px] text-anf-textMuted uppercase">Goal</span>
+          </div>
+        </div>
+
+        <div class="flex-1 grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-anf-bg dark:bg-anf-primary p-2.5 border border-anf-border dark:border-white/10">
+            <span class="text-[10.5px] text-anf-textMuted block">Volume</span>
+            <span class="text-sm font-bold tabular-nums block mt-0.5">2,420</span>
+            <span class="text-[10px] text-anf-accent font-semibold">KG</span>
+          </div>
+          <div class="rounded-xl bg-anf-bg dark:bg-anf-primary p-2.5 border border-anf-border dark:border-white/10">
+            <span class="text-[10.5px] text-anf-textMuted block">Sets</span>
+            <span class="text-sm font-bold tabular-nums block mt-0.5">8 / 28</span>
+            <span class="text-[10px] text-anf-textMuted">Logged</span>
+          </div>
+          <div class="rounded-xl bg-anf-bg dark:bg-anf-primary p-2.5 border border-anf-border dark:border-white/10">
+            <span class="text-[10.5px] text-anf-textMuted block">Streak</span>
+            <span class="text-sm font-bold tabular-nums block mt-0.5">18d</span>
+            <span class="text-[10px] text-anf-success font-semibold">Active</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Actions -->
+    <section class="space-y-3" data-animate>
+      <div class="flex items-center justify-between">
+        <h2 class="anf-card-title">Quick Actions</h2>
+        <a th:href="@{/client/workout-schedule}" class="text-xs font-semibold text-anf-accent hover:underline">Weekly Plan →</a>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <a th:href="@{/client/workout-schedule}" class="anf-card anf-card-compact anf-card-interactive flex flex-col items-center gap-1.5 text-center no-underline p-3">
+          <i data-lucide="calendar" class="w-5 h-5 text-anf-accent"></i>
+          <span class="text-[11.5px] font-semibold text-anf-text dark:text-white">Schedule</span>
+        </a>
+        <a th:href="@{/client/measurements}" class="anf-card anf-card-compact anf-card-interactive flex flex-col items-center gap-1.5 text-center no-underline p-3">
+          <i data-lucide="ruler" class="w-5 h-5 text-anf-accent"></i>
+          <span class="text-[11.5px] font-semibold text-anf-text dark:text-white">Measure</span>
+        </a>
+        <a th:href="@{/client/progress-photos}" class="anf-card anf-card-compact anf-card-interactive flex flex-col items-center gap-1.5 text-center no-underline p-3">
+          <i data-lucide="camera" class="w-5 h-5 text-anf-accent"></i>
+          <span class="text-[11.5px] font-semibold text-anf-text dark:text-white">Photos</span>
+        </a>
+        <a th:href="@{/client/health-reports}" class="anf-card anf-card-compact anf-card-interactive flex flex-col items-center gap-1.5 text-center no-underline p-3">
+          <i data-lucide="file-text" class="w-5 h-5 text-anf-accent"></i>
+          <span class="text-[11.5px] font-semibold text-anf-text dark:text-white">Reports</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Coach Card -->
+    <div class="anf-card anf-card-compact flex items-center justify-between gap-3" data-animate>
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=200&q=80" alt="Coach Aniket" class="w-11 h-11 rounded-xl object-cover object-top border border-anf-accent/50 shrink-0" />
+        <div class="min-w-0">
+          <span class="anf-caption text-anf-accent block">Your Coach</span>
+          <h3 class="anf-card-title truncate">Coach Aniket</h3>
+          <p class="anf-support-text text-xs truncate">@fit_aniket0909</p>
+        </div>
+      </div>
+      <a th:href="@{/public/contact}" class="anf-btn anf-btn-secondary anf-btn-sm shrink-0">Contact</a>
+    </div>
+  </main>
+
+  <nav th:replace="~{fragments/client-layout :: bottomNav('home')}"></nav>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

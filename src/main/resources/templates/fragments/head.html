@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title th:text="${title} ?: 'AniketFitness — Personal Training Platform'">AniketFitness</title>
+  <meta name="description" content="AniketFitness — Personal Training, Workout Tracking, Progressive Overload Analytics & Coaching by Coach Aniket." />
+  <meta name="robots" content="index, follow" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" th:href="@{/manifest.json}" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            anf: {
+              bg: '#FFFFFF',
+              surface: '#FFFFFF',
+              subtle: '#F7F9F9',
+              primary: '#0F1419',
+              secondary: '#272C30',
+              accent: '#DC2626',
+              accentHover: '#B91C1C',
+              accentSoft: 'rgba(220, 38, 38, 0.08)',
+              text: '#0F1419',
+              textSecondary: '#3E4144',
+              textMuted: '#536471',
+              textDisabled: '#9CA3AF',
+              border: '#EFF3F4',
+              borderStrong: '#CFD9DE',
+              divider: '#EFF3F4',
+              success: '#16A34A',
+              successSoft: 'rgba(22, 163, 74, 0.09)',
+              warning: '#D97706',
+              warningSoft: 'rgba(217, 119, 6, 0.09)',
+              danger: '#DC2626',
+              dangerSoft: 'rgba(220, 38, 38, 0.08)',
+              info: '#1D9BF0',
+              infoSoft: 'rgba(29, 155, 240, 0.08)'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'system-ui', 'sans-serif']
+          },
+          borderRadius: {
+            'anf': '12px'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- Design System & Theme -->
+  <script th:src="@{/js/theme.js}"></script>
+  <link rel="stylesheet" th:href="@{/css/app.css}" />
+</head>
+<body></body>
+</html>
