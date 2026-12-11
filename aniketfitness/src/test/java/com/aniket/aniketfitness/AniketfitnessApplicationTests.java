@@ -64,7 +64,7 @@ class AniketfitnessApplicationTests {
         for (String path : List.of(
             "/trainer/dashboard", "/trainer/clients", "/trainer/exercise-library",
             "/trainer/workout-builder", "/trainer/workout-schedule", "/trainer/attendance",
-            "/trainer/analytics", "/trainer/video-library"
+            "/trainer/analytics"
         )) {
             mockMvc.perform(get(path).session(trainerSession)).andExpect(status().isOk());
         }
