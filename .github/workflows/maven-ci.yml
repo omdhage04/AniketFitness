@@ -52,4 +52,3 @@ jobs:
       - name: Build with Maven
         working-directory: aniketfitness
         run: chmod +x mvnw && ./mvnw -B clean verify
-git add .github/workflows/maven-ci.yml
