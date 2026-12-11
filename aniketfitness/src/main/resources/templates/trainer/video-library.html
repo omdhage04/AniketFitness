@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head :: head('Video Library — AniketFitness Trainer')}">
+<head th:replace="~{fragments/head :: head(${pageTitle + ' — AniketFitness'})}">
 </head>
 
 <body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
@@ -18,10 +18,7 @@
 
 <div class="flex-1 flex flex-col min-w-0">
 
-    <header th:replace="~{fragments/trainer-layout :: topbar(
-        'Exercise Video Library',
-        'YouTube videos and private 24-hour client sharing'
-    )}">
+    <header th:replace="~{fragments/trainer-layout :: topbar(${pageTitle}, ${pageSubtitle})}">
     </header>
 
     <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
@@ -44,10 +41,11 @@
                     justify-between gap-3">
 
             <div>
-                <h2 class="anf-section-title">Your Video Library</h2>
+                <h2 class="anf-section-title" th:text="${adminMode} ? 'Admin Video Library' : 'Your Video Library'">Your Video Library</h2>
 
                 <p class="anf-support-text">
-                    Add YouTube demonstration videos and share them with clients.
+                    <span th:if="${adminMode}">Post YouTube videos to the admin library and share them with any active client.</span>
+                    <span th:unless="${adminMode}">Add YouTube demonstration videos and share them with clients.</span>
                 </p>
             </div>
 
@@ -71,7 +69,7 @@
                class="w-10 h-10 mx-auto mb-3 text-anf-textMuted">
             </i>
 
-            <h3 class="anf-card-title">No Videos Added</h3>
+            <h3 class="anf-card-title" th:text="${adminMode} ? 'No Admin Videos Added' : 'No Videos Added'">No Videos Added</h3>
 
             <p class="anf-support-text mt-2">
                 Add your first YouTube demonstration video.
@@ -127,7 +125,7 @@
 
                     <!-- Share with assigned client -->
 
-                    <form th:action="@{/trainer/videos/{id}/share(id=${video.id})}"
+                    <form th:action="${adminMode} ? @{/admin/videos/{id}/share(id=${video.id})} : @{/trainer/videos/{id}/share(id=${video.id})}"
                           method="post"
                           class="space-y-2">
 
@@ -200,7 +198,7 @@
 
         </div>
 
-        <form th:action="@{/trainer/videos}"
+        <form th:action="${adminMode} ? @{/admin/videos} : @{/trainer/videos}"
               method="post"
               class="space-y-3">
 

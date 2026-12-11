@@ -63,7 +63,24 @@ public class VideoController {
                 "staffName",
                 session.getAttribute("AUTH_NAME")
         );
+        model.addAttribute("adminMode", "ADMIN".equals(role));
+        model.addAttribute("pageTitle", "ADMIN".equals(role) ? "Admin Video Library" : "Exercise Video Library");
+        model.addAttribute("pageSubtitle", "ADMIN".equals(role)
+                ? "Post YouTube videos and share them with clients"
+                : "YouTube videos and private 24-hour client sharing");
 
+        return "trainer/video-library";
+    }
+
+    @GetMapping("/admin/video-library")
+    public String adminVideoLibrary(HttpSession session, Model model) {
+        UUID adminId = requireAdmin(session);
+        model.addAttribute("videos", videoService.getTrainerVideos(adminId));
+        model.addAttribute("clients", trainerClientRepository.findAllClients());
+        model.addAttribute("staffName", session.getAttribute("AUTH_NAME"));
+        model.addAttribute("adminMode", true);
+        model.addAttribute("pageTitle", "Admin Video Library");
+        model.addAttribute("pageSubtitle", "Post YouTube videos and share them with clients");
         return "trainer/video-library";
     }
 
@@ -108,6 +125,24 @@ public class VideoController {
         return "redirect:/trainer/video-library";
     }
 
+    @PostMapping("/admin/videos")
+    public String addAdminVideo(
+            @RequestParam String title,
+            @RequestParam(required = false) String muscleGroup,
+            @RequestParam String youtubeUrl,
+            HttpSession session,
+            RedirectAttributes redirect
+    ) {
+        UUID adminId = requireAdmin(session);
+        try {
+            videoService.addVideo(adminId, title, muscleGroup, youtubeUrl);
+            redirect.addFlashAttribute("success", "YouTube video added successfully.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/video-library";
+    }
+
     // =====================================================
     // SHARE VIDEO WITH CLIENT
     // =====================================================
@@ -145,6 +180,23 @@ public class VideoController {
         }
 
         return "redirect:/trainer/video-library";
+    }
+
+    @PostMapping("/admin/videos/{videoId}/share")
+    public String shareAdminVideo(
+            @PathVariable UUID videoId,
+            @RequestParam UUID clientId,
+            HttpSession session,
+            RedirectAttributes redirect
+    ) {
+        UUID adminId = requireAdmin(session);
+        try {
+            videoService.shareVideo(adminId, videoId, clientId);
+            redirect.addFlashAttribute("success", "Video shared successfully for 24 hours.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/video-library";
     }
 
     // =====================================================
@@ -216,6 +268,14 @@ public class VideoController {
             );
         }
 
+        return id;
+    }
+
+    private UUID requireAdmin(HttpSession session) {
+        UUID id = requireUser(session);
+        if (!"ADMIN".equals(session.getAttribute("AUTH_ROLE"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
         return id;
     }
 

@@ -71,7 +71,8 @@
                      class="absolute inset-0 w-full h-full object-cover opacity-40">
 
                 <button type="button"
-                        th:attr="onclick=|playSharedShort('player-${video.shareId}', '${video.shareId}')|"
+                        th:attr="data-player-container=|player-${video.shareId}|, data-share-id=${video.shareId}"
+                        onclick="playSharedShort(this.dataset.playerContainer, this.dataset.shareId)"
                         class="anf-btn anf-btn-icon w-14 h-14
                                rounded-full bg-white text-anf-primary
                                shadow-lg z-10"

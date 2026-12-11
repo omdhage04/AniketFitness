@@ -10,7 +10,7 @@
         <img th:src="@{/assets/icons/af-logo.svg}" alt="AniketFitness" class="w-9 h-9 rounded-xl shrink-0" />
         <div>
           <div class="anf-sidebar-brand-name text-white">AniketFitness</div>
-          <div class="anf-sidebar-brand-sub">Trainer Studio</div>
+          <div class="anf-sidebar-brand-sub" th:text="${session.AUTH_ROLE == 'ADMIN'} ? 'Admin Workspace' : 'Trainer Studio'">Trainer Studio</div>
         </div>
       </a>
 
@@ -38,7 +38,7 @@
         <a th:href="@{/trainer/analytics}" th:classappend="${activePage == 'trainer-analytics'} ? 'active' : ''" class="anf-sidebar-link">
           <i data-lucide="bar-chart-3"></i><span>Analytics</span>
         </a>
-        <a th:href="@{/trainer/video-library}" th:classappend="${activePage == 'trainer-videos'} ? 'active' : ''" class="anf-sidebar-link">
+        <a th:href="${session.AUTH_ROLE == 'ADMIN'} ? @{/admin/video-library} : @{/trainer/video-library}" th:classappend="${activePage == 'trainer-videos'} ? 'active' : ''" class="anf-sidebar-link">
           <i data-lucide="video"></i><span>Video Library</span>
         </a>
       </nav>
@@ -104,7 +104,7 @@
             <img th:src="@{/assets/icons/af-logo.svg}" alt="AniketFitness" class="w-8 h-8 rounded-lg shrink-0" />
             <div>
               <span class="font-bold text-sm block leading-none">AniketFitness</span>
-              <span class="text-[10px] text-white/45 block mt-1">Trainer Studio</span>
+              <span class="text-[10px] text-white/45 block mt-1" th:text="${session.AUTH_ROLE == 'ADMIN'} ? 'Admin Workspace' : 'Trainer Studio'">Trainer Studio</span>
             </div>
           </div>
           <button type="button" onclick="AnfUI.toggleMobileDrawer()" class="anf-btn anf-btn-icon-sm bg-anf-secondary border-white/10 text-white" aria-label="Close Menu">
@@ -120,7 +120,7 @@
           <a th:href="@{/trainer/workout-schedule}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-schedule'} ? 'active' : ''"><i data-lucide="calendar"></i><span>Workout Schedule</span></a>
           <a th:href="@{/trainer/attendance}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-attendance'} ? 'active' : ''"><i data-lucide="check-circle-2"></i><span>Attendance</span></a>
           <a th:href="@{/trainer/analytics}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-analytics'} ? 'active' : ''"><i data-lucide="bar-chart-3"></i><span>Analytics</span></a>
-          <a th:href="@{/trainer/video-library}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-videos'} ? 'active' : ''"><i data-lucide="video"></i><span>Video Library</span></a>
+          <a th:href="${session.AUTH_ROLE == 'ADMIN'} ? @{/admin/video-library} : @{/trainer/video-library}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-videos'} ? 'active' : ''"><i data-lucide="video"></i><span>Video Library</span></a>
         </nav>
       </div>
 

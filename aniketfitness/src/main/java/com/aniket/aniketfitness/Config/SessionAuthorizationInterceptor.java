@@ -26,7 +26,8 @@ public class SessionAuthorizationInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        if (!path.startsWith("/client/") && !path.startsWith("/trainer/") && !"/dashboard".equals(path)) {
+        if (!path.startsWith("/client/") && !path.startsWith("/trainer/")
+                && !path.startsWith("/admin/") && !"/dashboard".equals(path)) {
             return true;
         }
 
@@ -38,6 +39,13 @@ public class SessionAuthorizationInterceptor implements HandlerInterceptor {
         if ("/dashboard".equals(path)) return true;
 
         String role = (String) roleValue;
+        if (path.startsWith("/admin/")) {
+            if (!"ADMIN".equals(role)) {
+                response.sendRedirect("/login?error=forbidden");
+                return false;
+            }
+            return true;
+        }
         boolean clientPage = path.startsWith("/client/");
         boolean authorized = clientPage
             ? role.equals("CLIENT") || role.equals("TRAINER") || role.equals("ADMIN")

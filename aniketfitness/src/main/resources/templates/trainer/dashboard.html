@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Trainer Dashboard — AniketFitness')}"></head>
+<head th:replace="~{fragments/head :: head(${dashboardTitle + ' — AniketFitness'})}"></head>
 <body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
 
   <link rel="stylesheet" th:href="@{/css/trainer.css}" />
@@ -9,7 +9,7 @@
   <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-dashboard')}"></div>
 
   <div class="flex-1 flex flex-col min-w-0">
-    <header th:replace="~{fragments/trainer-layout :: topbar('Trainer Dashboard', 'Overview of active clients, scheduled workouts & attendance')}"></header>
+    <header th:replace="~{fragments/trainer-layout :: topbar(${dashboardTitle}, ${dashboardSubtitle})}"></header>
 
     <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
       <!-- KPI Stat Cards -->
@@ -78,9 +78,9 @@
             <i data-lucide="user-plus"></i>
             <span>Add Client</span>
           </a>
-          <a th:href="@{/trainer/video-library}" class="anf-btn anf-btn-outline anf-btn-sm">
+          <a th:href="${session.AUTH_ROLE == 'ADMIN'} ? @{/admin/video-library} : @{/trainer/video-library}" class="anf-btn anf-btn-outline anf-btn-sm">
             <i data-lucide="share-2"></i>
-            <span>Share Video</span>
+            <span th:text="${session.AUTH_ROLE == 'ADMIN'} ? 'Post Video' : 'Share Video'">Share Video</span>
           </a>
         </div>
       </section>
