@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Client Details — AniketFitness Trainer')}"></head>
+<body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/trainer.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <aside th:replace="~{fragments/trainer-layout :: sidebar('trainer-clients')}"></aside>
+  <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-clients')}"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header th:replace="~{fragments/trainer-layout :: topbar('Client Details', 'Rohan Patil • ANF1024')}"></header>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3" data-animate>
+        <a th:href="@{/trainer/clients}" class="anf-btn anf-btn-secondary anf-btn-sm">
+          <i data-lucide="arrow-left"></i>
+          <span>Back to Clients</span>
+        </a>
+        <a th:href="@{/trainer/workout-schedule}" class="anf-btn anf-btn-primary anf-btn-sm">
+          <i data-lucide="calendar-plus"></i>
+          <span>Assign Workout</span>
+        </a>
+      </div>
+
+      <section class="anf-card flex flex-col md:flex-row md:items-center justify-between gap-5" data-animate>
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-xl bg-anf-primary text-anf-accent border border-anf-accent/30 font-bold text-lg flex items-center justify-center shrink-0">RP</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="anf-section-title">Rohan Patil</h2>
+              <span class="anf-badge anf-badge-success"><span class="anf-badge-dot"></span>Active</span>
+            </div>
+            <p class="anf-support-text mt-0.5">+91 98765 43210 • rohan@aniketfitness.com • Joined 12 Aug 2026</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="anf-stat anf-card-compact bg-anf-bg dark:bg-anf-primary">
+            <span class="text-base font-bold tabular-nums block">72.5 KG</span>
+            <span class="anf-stat-label">Current Wt</span>
+          </div>
+          <div class="anf-stat anf-card-compact bg-anf-bg dark:bg-anf-primary">
+            <span class="text-base font-bold text-anf-success tabular-nums block">-2.4 KG</span>
+            <span class="anf-stat-label">30d Change</span>
+          </div>
+          <div class="anf-stat anf-card-compact bg-anf-bg dark:bg-anf-primary">
+            <span class="text-base font-bold text-anf-accent tabular-nums block">92%</span>
+            <span class="anf-stat-label">Attendance</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="anf-card space-y-3" data-animate>
+          <h3 class="anf-card-title">Body Measurements (CM)</h3>
+          <div class="grid grid-cols-2 gap-2.5 text-sm">
+            <div class="p-3 rounded-lg bg-anf-bg dark:bg-anf-primary flex justify-between"><span class="text-anf-textMuted">Arm</span><span class="font-semibold tabular-nums">38.5 cm</span></div>
+            <div class="p-3 rounded-lg bg-anf-bg dark:bg-anf-primary flex justify-between"><span class="text-anf-textMuted">Chest</span><span class="font-semibold tabular-nums">104.0 cm</span></div>
+            <div class="p-3 rounded-lg bg-anf-bg dark:bg-anf-primary flex justify-between"><span class="text-anf-textMuted">Waist</span><span class="font-semibold tabular-nums">81.2 cm</span></div>
+            <div class="p-3 rounded-lg bg-anf-bg dark:bg-anf-primary flex justify-between"><span class="text-anf-textMuted">Hips</span><span class="font-semibold tabular-nums">95.0 cm</span></div>
+            <div class="p-3 rounded-lg bg-anf-bg dark:bg-anf-primary flex justify-between col-span-2"><span class="text-anf-textMuted">Thighs</span><span class="font-semibold tabular-nums">58.4 cm</span></div>
+          </div>
+        </div>
+
+        <div class="anf-card anf-card-flush overflow-hidden" data-animate>
+          <div class="p-4 sm:p-5 border-b border-anf-divider dark:border-white/10">
+            <h3 class="anf-card-title">Uploaded Health Reports</h3>
+          </div>
+          <div>
+            <div class="anf-list-item">
+              <div class="anf-list-item-icon"><i data-lucide="file-text"></i></div>
+              <div class="anf-list-item-content">
+                <p class="anf-list-item-title truncate">Blood_Panel_Nov2026.pdf</p>
+                <p class="anf-list-item-sub">Uploaded 04 Nov 2026</p>
+              </div>
+              <button type="button" onclick="AnfUI.toast('Downloading private report...')" class="anf-btn anf-btn-secondary anf-btn-xs">View</button>
+            </div>
+            <div class="anf-list-item">
+              <div class="anf-list-item-icon"><i data-lucide="image"></i></div>
+              <div class="anf-list-item-content">
+                <p class="anf-list-item-title truncate">Lipid_Profile_Oct2026.jpg</p>
+                <p class="anf-list-item-sub">Uploaded 10 Oct 2026</p>
+              </div>
+              <button type="button" onclick="AnfUI.toast('Downloading private report...')" class="anf-btn anf-btn-secondary anf-btn-xs">View</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

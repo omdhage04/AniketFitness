@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Trainer Dashboard — AniketFitness')}"></head>
+<body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/trainer.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <aside th:replace="~{fragments/trainer-layout :: sidebar('trainer-dashboard')}"></aside>
+  <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-dashboard')}"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header th:replace="~{fragments/trainer-layout :: topbar('Trainer Dashboard', 'Overview of active clients, scheduled workouts & attendance')}"></header>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <!-- KPI Stat Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="anf-stat" data-animate>
+          <div class="flex items-center justify-between">
+            <span class="anf-stat-label">Total Clients</span>
+            <div class="anf-stat-icon bg-anf-accentSoft text-anf-accent"><i data-lucide="users"></i></div>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 pt-1">
+            <span class="anf-stat-value tabular-nums">28</span>
+            <span class="anf-badge anf-badge-success">+3 mo</span>
+          </div>
+        </div>
+
+        <div class="anf-stat" data-animate>
+          <div class="flex items-center justify-between">
+            <span class="anf-stat-label">Today's Workouts</span>
+            <div class="anf-stat-icon bg-anf-infoSoft text-anf-info"><i data-lucide="dumbbell"></i></div>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 pt-1">
+            <span class="anf-stat-value tabular-nums">14</span>
+            <span class="anf-badge anf-badge-info">9 Done</span>
+          </div>
+        </div>
+
+        <div class="anf-stat" data-animate>
+          <div class="flex items-center justify-between">
+            <span class="anf-stat-label">Confirmations</span>
+            <div class="anf-stat-icon bg-anf-successSoft text-anf-success"><i data-lucide="check-circle-2"></i></div>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 pt-1">
+            <span class="anf-stat-value tabular-nums">12 / 14</span>
+            <span class="anf-badge anf-badge-success">86%</span>
+          </div>
+        </div>
+
+        <div class="anf-stat anf-card-dark" data-animate>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-white/60">Video Shares</span>
+            <div class="anf-stat-icon bg-white/10 text-anf-accent"><i data-lucide="video"></i></div>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 pt-1">
+            <span class="anf-stat-value text-white tabular-nums">6</span>
+            <span class="anf-badge bg-white/10 text-anf-accent">24h Window</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Actions -->
+      <section class="anf-card anf-card-compact flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-animate>
+        <div>
+          <h2 class="anf-card-title">Quick Actions</h2>
+          <p class="anf-support-text">Common trainer workflows and scheduling tools</p>
+        </div>
+        <div class="anf-btn-row">
+          <a th:href="@{/trainer/workout-builder}" class="anf-btn anf-btn-primary anf-btn-sm">
+            <i data-lucide="plus"></i>
+            <span>Build Workout</span>
+          </a>
+          <a th:href="@{/trainer/workout-schedule}" class="anf-btn anf-btn-secondary anf-btn-sm">
+            <i data-lucide="calendar"></i>
+            <span>Schedule</span>
+          </a>
+          <a th:href="@{/trainer/clients}" class="anf-btn anf-btn-secondary anf-btn-sm">
+            <i data-lucide="user-plus"></i>
+            <span>Add Client</span>
+          </a>
+          <a th:href="@{/trainer/video-library}" class="anf-btn anf-btn-outline anf-btn-sm">
+            <i data-lucide="share-2"></i>
+            <span>Share Video</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Main Analytics & Attendance Feed -->
+      <section class="grid lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 anf-card space-y-4" data-animate>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="anf-section-title">Weekly Training Volume</h2>
+              <p class="anf-support-text">Aggregated weightlifting volume across active clients (KG)</p>
+            </div>
+            <a th:href="@{/trainer/analytics}" class="anf-btn anf-btn-outline anf-btn-xs">
+              <span>Analytics</span>
+              <i data-lucide="arrow-right"></i>
+            </a>
+          </div>
+          <div class="h-60 w-full">
+            <canvas id="trainerVolumeChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 anf-card anf-card-flush overflow-hidden" data-animate>
+          <div class="p-4 sm:p-5 border-b border-anf-divider dark:border-white/10 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="anf-section-title">Today's Confirmations</h2>
+              <p class="anf-support-text">30-minute reminder responses</p>
+            </div>
+            <a th:href="@{/trainer/attendance}" class="anf-btn anf-btn-outline anf-btn-xs">View All</a>
+          </div>
+
+          <div>
+            <div class="anf-list-item">
+              <div class="anf-avatar anf-avatar-sm bg-anf-accentSoft text-anf-accent">RP</div>
+              <div class="anf-list-item-content">
+                <p class="anf-list-item-title truncate">Rohan Patil</p>
+                <p class="anf-list-item-sub">Chest &amp; Triceps • 7:00 AM</p>
+              </div>
+              <span class="anf-badge anf-badge-success"><span class="anf-badge-dot"></span>Confirmed</span>
+            </div>
+            <div class="anf-list-item">
+              <div class="anf-avatar anf-avatar-sm bg-anf-accentSoft text-anf-accent">SD</div>
+              <div class="anf-list-item-content">
+                <p class="anf-list-item-title truncate">Siddharth Deshmukh</p>
+                <p class="anf-list-item-sub">Back &amp; Biceps • 8:30 AM</p>
+              </div>
+              <span class="anf-badge anf-badge-success"><span class="anf-badge-dot"></span>Confirmed</span>
+            </div>
+            <div class="anf-list-item">
+              <div class="anf-avatar anf-avatar-sm">PK</div>
+              <div class="anf-list-item-content">
+                <p class="anf-list-item-title truncate">Priya Kulkarni</p>
+                <p class="anf-list-item-sub">Legs &amp; Core • 6:00 PM</p>
+              </div>
+              <span class="anf-badge anf-badge-warning"><span class="anf-badge-dot"></span>Pending</span>
+            </div>
+            <div class="anf-list-item">
+              <div class="anf-avatar anf-avatar-sm">AJ</div>
+              <div class="anf-list-item-content">
+                <p class="anf-list-item-title truncate">Aarav Joshi</p>
+                <p class="anf-list-item-sub">Shoulder &amp; Abs • 7:30 PM</p>
+              </div>
+              <span class="anf-badge anf-badge-danger"><span class="anf-badge-dot"></span>Unavailable</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
+  <script th:src="@{/js/ui.js}"></script>
+  <script th:src="@{/js/analytics.js}"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      AnfCharts.renderBarChart('trainerVolumeChart', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], [14200, 16800, 12500, 18900, 17400, 21200, 9800]);
+    });
+  </script>
+</body>
+</html>

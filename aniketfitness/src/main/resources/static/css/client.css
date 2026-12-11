@@ -1,0 +1,259 @@
+/* ==========================================================================
+   ANIKETFITNESS — CLIENT LAYOUT STYLES
+   Mobile-first, Kotak811-inspired bottom navigation + content area
+   ========================================================================== */
+
+/* --- Client page wrapper --- */
+.anf-client-page {
+  padding-top: var(--anf-header-h);
+  padding-bottom: calc(var(--anf-bottomnav-h) + var(--anf-safe-bottom) + 16px);
+  min-height: 100vh;
+}
+
+/* --- Client mobile header --- */
+.anf-client-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--anf-header-h);
+  background-color: var(--anf-surface);
+  border-bottom: 1px solid var(--anf-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  z-index: 30;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background-color: rgba(252, 251, 248, 0.94);
+}
+html.dark .anf-client-header {
+  background-color: rgba(17, 18, 20, 0.92);
+}
+.anf-client-header-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--anf-text);
+}
+.anf-client-header-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--anf-text);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  padding: 4px 0;
+  text-decoration: none;
+}
+.anf-client-header-back svg {
+  width: 20px;
+  height: 20px;
+  color: var(--anf-text-secondary);
+}
+
+/* --- Bottom navigation bar (5 tabs) --- */
+.anf-bottomnav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--anf-bottomnav-h) + var(--anf-safe-bottom));
+  padding-bottom: var(--anf-safe-bottom);
+  background-color: var(--anf-surface);
+  border-top: 1px solid var(--anf-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 40;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background-color: rgba(252, 251, 248, 0.96);
+}
+html.dark .anf-bottomnav {
+  background-color: rgba(17, 18, 20, 0.94);
+}
+
+.anf-bottomnav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  min-width: 56px;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--anf-text-muted);
+  transition: color 150ms ease;
+  position: relative;
+}
+.anf-bottomnav-item svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+  transition: all 150ms ease;
+}
+.anf-bottomnav-label {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.anf-bottomnav-item.active {
+  color: var(--anf-accent-text);
+  background-color: var(--anf-accent-soft);
+  border-radius: 9999px;
+  padding: 6px 14px;
+}
+html.dark .anf-bottomnav-item.active {
+  color: #CBB07A;
+  background-color: rgba(186, 154, 94, 0.16);
+}
+.anf-bottomnav-item.active svg {
+  stroke-width: 2.2;
+}
+.anf-bottomnav-item.active::after {
+  display: none;
+}
+
+/* Badge on nav item */
+.anf-bottomnav-badge {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 16px);
+  width: 16px;
+  height: 16px;
+  border-radius: var(--anf-radius-full);
+  background-color: var(--anf-danger);
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Keep bottom nav centered on larger screens so client navigation stays accessible */
+@media (min-width: 768px) {
+  .anf-bottomnav {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 512px;
+    border-left: 1px solid var(--anf-border);
+    border-right: 1px solid var(--anf-border);
+    border-radius: var(--anf-radius-lg) var(--anf-radius-lg) 0 0;
+  }
+}
+
+/* --- Workout session set blocks --- */
+.anf-set-block {
+  display: grid;
+  grid-template-columns: 32px 1fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+  border-radius: var(--anf-radius-sm);
+  background-color: var(--anf-surface);
+  border: 1px solid var(--anf-border);
+  transition: border-color var(--anf-duration) var(--anf-ease);
+}
+.anf-set-block.active {
+  border-color: var(--anf-accent);
+  background-color: var(--anf-accent-soft);
+}
+.anf-set-block.completed {
+  border-color: var(--anf-success);
+  background-color: var(--anf-success-soft);
+}
+.anf-set-block.locked {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.anf-set-number {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--anf-text-muted);
+  text-align: center;
+}
+.anf-set-block.active .anf-set-number { color: var(--anf-accent); }
+.anf-set-block.completed .anf-set-number { color: var(--anf-success); }
+
+.anf-set-input {
+  height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid var(--anf-border);
+  border-radius: var(--anf-radius-xs);
+  background-color: var(--anf-surface);
+  color: var(--anf-text);
+  font-family: inherit;
+  transition: border-color 150ms ease;
+}
+.anf-set-input:focus {
+  outline: none;
+  border-color: var(--anf-accent);
+}
+.anf-set-input:disabled {
+  background-color: var(--anf-primary-soft);
+  color: var(--anf-text-disabled);
+  cursor: not-allowed;
+}
+
+/* --- Rest timer --- */
+.anf-rest-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  background-color: var(--anf-primary);
+  border-radius: var(--anf-radius-xl);
+  color: var(--anf-text-inverse);
+}
+.anf-rest-timer-value {
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.anf-rest-timer-label {
+  font-size: 13px;
+  color: rgba(255,255,255,0.50);
+  font-weight: 500;
+}
+
+/* --- Locked workout card overlay --- */
+.anf-workout-locked {
+  position: relative;
+  overflow: hidden;
+}
+.anf-workout-locked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, var(--anf-bg) 100%);
+  pointer-events: none;
+  border-radius: inherit;
+}
+.anf-workout-locked-label {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--anf-text-muted);
+  white-space: nowrap;
+}
+.anf-workout-locked-label svg { width: 14px; height: 14px; }
+

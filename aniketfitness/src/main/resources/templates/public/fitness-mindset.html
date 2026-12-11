@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Fitness Mindset — AniketFitness')}"></head>
+<body class="min-h-screen flex flex-col bg-anf-bg dark:bg-anf-primary">
+
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/public-nav :: navbar('mindset')}"></header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div>
+      <span class="anf-caption text-anf-accent">Coach Philosophy</span>
+      <h1 class="anf-page-title mt-1">Fitness Mindset</h1>
+      <p class="anf-support-text mt-1">Core principles of training, nutrition, and long-term physical health.</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <article class="anf-card space-y-2.5" data-animate>
+        <span class="anf-badge anf-badge-gold">01 • Fitness Philosophy</span>
+        <h2 class="anf-card-title pt-1">Consistency Beats Intensity</h2>
+        <p class="anf-support-text">Real transformations are built on showing up week after week. Every rep, set, and meal logged compounds into measurable strength and physique progress.</p>
+      </article>
+      <article class="anf-card space-y-2.5" data-animate>
+        <span class="anf-badge anf-badge-gold">02 • Diet &amp; Nutrition</span>
+        <h2 class="anf-card-title pt-1">Fuel for Performance &amp; Recovery</h2>
+        <p class="anf-support-text">No crash diets. Focus on whole foods, sufficient daily protein, balanced carbohydrates around training, and sustainable calorie targets tailored to your goal.</p>
+      </article>
+      <article class="anf-card space-y-2.5" data-animate>
+        <span class="anf-badge anf-badge-gold">03 • Lifestyle</span>
+        <h2 class="anf-card-title pt-1">Sleep, Hydration &amp; Daily Movement</h2>
+        <p class="anf-support-text">Muscle grows during recovery, not just inside the gym. Prioritize 7–8 hours of quality sleep, 3–4 liters of water daily, and consistent daily steps.</p>
+      </article>
+      <article class="anf-card space-y-2.5" data-animate>
+        <span class="anf-badge anf-badge-gold">04 • Training Philosophy</span>
+        <h2 class="anf-card-title pt-1">Form First, Progressive Overload Always</h2>
+        <p class="anf-support-text">Master technique before chasing heavy numbers. Track your previous two sessions, beat your volume safely, and protect your joints for lifelong strength.</p>
+      </article>
+    </div>
+
+    <div class="anf-card anf-card-dark flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" data-animate>
+      <div>
+        <h3 class="text-base font-bold text-white">Ready to Train with Coach Aniket?</h3>
+        <p class="text-xs text-white/70 mt-0.5">Start your personalized workout and nutrition program today.</p>
+      </div>
+      <a th:href="@{/public/contact}" class="anf-btn anf-btn-accent anf-btn-mobile-full">
+        <span>Get in Touch</span>
+        <i data-lucide="arrow-right"></i>
+      </a>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/public-nav :: footer}"></footer>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

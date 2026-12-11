@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Profile &amp; Settings — AniketFitness')}"></head>
+<body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/client.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/client-layout :: header('Profile', null)}"></header>
+
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+    <!-- Profile Summary -->
+    <div class="anf-card text-center" data-animate>
+      <div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center font-bold text-lg border-2 border-anf-accent" style="background-color: #1C1E21; color: #CBB07A;">
+        RP
+      </div>
+      <h1 class="anf-section-title mt-3">Rohan Patil</h1>
+      <p class="anf-caption text-anf-accent mt-0.5 tabular-nums">Member ID • ANF1024</p>
+      <p class="anf-support-text mt-1 tabular-nums">rohan@aniketfitness.com • +91 98765 43210</p>
+    </div>
+
+    <!-- Membership Activation Card -->
+    <div class="anf-card anf-card-compact space-y-3" data-animate>
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <p class="anf-caption text-anf-accent">Plan Status</p>
+          <h2 class="anf-card-title mt-0.5">Membership Activation</h2>
+        </div>
+        <span class="anf-badge anf-badge-gold tabular-nums">23 days left</span>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-2 border-t border-anf-divider">
+        <div class="text-xs text-anf-textMuted space-y-0.5">
+          <p>Last payment: <strong class="text-anf-text dark:text-white">Nov 1, 2026</strong></p>
+          <p>Active until Nov 24, 2026</p>
+        </div>
+        <button type="button" onclick="AnfUI.openModal('renew-qr-modal')" class="anf-btn anf-btn-accent anf-btn-sm font-semibold shrink-0">
+          <span>Renew</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Profile Actions -->
+    <div class="anf-card anf-card-flush overflow-hidden" data-animate>
+      <a th:href="@{/client/workout-history}" class="anf-list-item">
+        <span class="anf-list-item-icon"><i data-lucide="history"></i></span>
+        <span class="anf-list-item-content anf-list-item-title">Workout History &amp; Volume</span>
+        <span class="anf-list-item-chevron"><i data-lucide="chevron-right"></i></span>
+      </a>
+      <a th:href="@{/client/measurements}" class="anf-list-item">
+        <span class="anf-list-item-icon"><i data-lucide="ruler"></i></span>
+        <span class="anf-list-item-content anf-list-item-title">Body Measurements (CM)</span>
+        <span class="anf-list-item-chevron"><i data-lucide="chevron-right"></i></span>
+      </a>
+      <a th:href="@{/client/health-reports}" class="anf-list-item">
+        <span class="anf-list-item-icon"><i data-lucide="file-text"></i></span>
+        <span class="anf-list-item-content anf-list-item-title">Health Reports</span>
+        <span class="anf-list-item-chevron"><i data-lucide="chevron-right"></i></span>
+      </a>
+      <button type="button" onclick="toggleProfileTheme()" class="anf-list-item w-full text-left">
+        <span class="anf-list-item-icon"><i data-lucide="moon"></i></span>
+        <span class="anf-list-item-content">
+          <span class="anf-list-item-title block">Dark Mode</span>
+          <span class="anf-list-item-sub block">Switch appearance</span>
+        </span>
+        <span id="profile-theme-state" class="text-xs font-medium text-anf-textMuted px-2.5 py-1 rounded-full border border-anf-border">Off</span>
+      </button>
+      <a th:href="@{/login}" class="anf-list-item text-anf-danger">
+        <span class="anf-list-item-icon bg-anf-dangerSoft text-anf-danger"><i data-lucide="log-out"></i></span>
+        <span class="anf-list-item-content anf-list-item-title text-anf-danger font-semibold">Logout</span>
+        <span class="anf-list-item-chevron text-anf-danger"><i data-lucide="chevron-right"></i></span>
+      </a>
+    </div>
+  </main>
+
+  <!-- Membership Renewal Modal -->
+  <div id="renew-qr-modal" class="hidden opacity-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-opacity duration-200">
+    <div data-modal-card class="anf-card w-full max-w-sm space-y-4 shadow-2xl transform transition-all duration-200 scale-95">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="anf-caption text-anf-accent">Membership Activation</p>
+          <h3 class="anf-section-title">Renew Membership</h3>
+        </div>
+        <button type="button" onclick="AnfUI.closeModal('renew-qr-modal')" class="anf-btn anf-btn-icon anf-btn-icon-sm" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <!-- Compact Plan & Payment Summary -->
+      <div class="rounded-xl p-3.5 bg-anf-subtle border border-anf-border space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-anf-textMuted">Current remaining</span>
+          <strong class="text-anf-text dark:text-white tabular-nums">23 days left</strong>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-anf-textMuted">Renewal pack</span>
+          <strong class="text-anf-text dark:text-white">30 Days Plan</strong>
+        </div>
+        <div class="pt-2 border-t border-anf-divider flex items-center justify-between">
+          <span class="font-semibold text-anf-text dark:text-white">Total payable</span>
+          <strong class="text-lg font-bold text-anf-accent tabular-nums">₹499</strong>
+        </div>
+      </div>
+
+      <!-- Pay Now & Cancel Buttons -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="AnfUI.closeModal('renew-qr-modal')" class="anf-btn anf-btn-secondary anf-btn-sm w-full justify-center">Cancel</button>
+        <button type="button" onclick="toggleUpiApps()" class="anf-btn anf-btn-accent anf-btn-sm w-full justify-center font-semibold">Pay Now</button>
+      </div>
+
+      <!-- Native "Open with" UPI App Strip (revealed when Pay Now is clicked) -->
+      <div id="upi-app-options" class="hidden mt-4 pt-4 border-t border-anf-divider">
+        <p class="text-[11px] font-medium text-anf-textMuted text-center mb-3">Open with</p>
+        <div class="flex items-center justify-center gap-4">
+          <!-- PhonePe -->
+          <a href="phonepe://pay?pa=7410173005@kotakbank&amp;pn=AniketFitness&amp;am=499&amp;cu=INR"
+             aria-label="PhonePe" title="PhonePe"
+             class="w-14 h-14 rounded-2xl border border-anf-border bg-anf-surface flex items-center justify-center hover:border-anf-accent transition-all no-underline shadow-sm">
+            <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+              <rect width="36" height="36" rx="10" fill="#5F259F"/>
+              <path d="M24.2 14.3h-2.7l-3.1-4.8c-.3-.5-.9-.6-1.4-.3l-1.9 1.2c-.3.2-.4.5-.2.8l2.1 3.1H12c-.5 0-.9.4-.9.9v1.5c0 .5.4.9.9.9h1.2v5c0 2.5 1.4 4.1 3.7 4.1 1 0 1.9-.3 2.5-.8v1.6c0 .5.4.9.9.9h1.6c.5 0 .9-.4.9-.9V17.6h1.4c.5 0 .9-.4.9-.9v-1.5c0-.5-.4-.9-.9-.9zm-4.8 9.1c-.4.4-1 .6-1.7.6-1.1 0-1.7-.7-1.7-2v-4.4h3.4v5.8z" fill="#FFFFFF"/>
+            </svg>
+          </a>
+
+          <!-- Google Pay -->
+          <a href="tez://upi/pay?pa=7410173005@kotakbank&amp;pn=AniketFitness&amp;am=499&amp;cu=INR"
+             aria-label="Google Pay" title="Google Pay"
+             class="w-14 h-14 rounded-2xl border border-anf-border bg-anf-surface flex items-center justify-center hover:border-anf-accent transition-all no-underline shadow-sm">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <path d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.3z" fill="#4285F4"/>
+              <path d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.9v2.6C4.6 19.7 8 22 12 22z" fill="#34A853"/>
+              <path d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H2.9C2.3 9 2 10.5 2 12s.3 3 .9 4.3l3.3-2.6z" fill="#FBBC05"/>
+              <path d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 3 14.7 2 12 2 8 2 4.6 4.3 2.9 7.7l3.3 2.6C7 7.8 9.3 6 12 6z" fill="#EA4335"/>
+            </svg>
+          </a>
+
+          <!-- Paytm -->
+          <a href="paytmmp://pay?pa=7410173005@kotakbank&amp;pn=AniketFitness&amp;am=499&amp;cu=INR"
+             aria-label="Paytm" title="Paytm"
+             class="w-14 h-14 rounded-2xl border border-anf-border bg-anf-surface flex items-center justify-center hover:border-anf-accent transition-all no-underline shadow-sm">
+            <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+              <rect width="36" height="36" rx="10" fill="#00BAF2"/>
+              <path d="M10 13.5h5.2c2.2 0 3.5 1.1 3.5 2.9s-1.3 2.9-3.5 2.9H13v3.2h-3v-9zm3 3.6h1.9c.7 0 1.1-.3 1.1-.8s-.4-.8-1.1-.8H13v1.6zm7.8-3.6H27v2.4h-2.1v6.6h-3v-6.6h-1.1v-2.4z" fill="#002E6E"/>
+            </svg>
+          </a>
+
+          <!-- BHIM / Any UPI -->
+          <a href="upi://pay?pa=7410173005@kotakbank&amp;pn=AniketFitness&amp;am=499&amp;cu=INR"
+             aria-label="UPI" title="UPI"
+             class="w-14 h-14 rounded-2xl border border-anf-border bg-anf-surface flex items-center justify-center hover:border-anf-accent transition-all no-underline shadow-sm">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+              <polygon points="8,5 21,16 8,27" fill="#097939"/>
+              <polygon points="14,5 27,16 14,27" fill="#ED752E" opacity="0.9"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav th:replace="~{fragments/client-layout :: bottomNav('profile')}"></nav>
+  <script th:src="@{/js/ui.js}"></script>
+  <script>
+    function syncProfileThemeLabel() {
+      const el = document.getElementById('profile-theme-state');
+      if (!el) return;
+      const isDark = document.documentElement.classList.contains('dark');
+      el.textContent = isDark ? 'On' : 'Off';
+    }
+    function toggleProfileTheme() {
+      AnfTheme.toggle();
+      syncProfileThemeLabel();
+    }
+    function toggleUpiApps() {
+      const box = document.getElementById('upi-app-options');
+      if (box) box.classList.toggle('hidden');
+    }
+    document.addEventListener('DOMContentLoaded', syncProfileThemeLabel);
+  </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Register — AniketFitness')}"></head>
+<body class="anf-auth-bg min-h-screen flex flex-col justify-between p-4 sm:p-6">
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header class="max-w-md w-full mx-auto flex items-center justify-between pt-2">
+    <a th:href="@{/}" class="flex items-center gap-2.5 no-underline">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs" style="background-color:#1C1E21;color:#CBB07A;border:1px solid rgba(186,154,94,.35)">AF</div>
+      <span class="font-bold text-sm tracking-tight text-anf-text dark:text-white">AniketFitness</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="AnfTheme.toggle()" aria-label="Toggle Dark Mode" class="anf-btn anf-btn-icon anf-btn-icon-sm"><i data-lucide="moon" class="w-4 h-4 dark:hidden"></i><i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i></button>
+      <a th:href="@{/login}" class="anf-btn anf-btn-secondary anf-btn-sm"><i data-lucide="arrow-left"></i><span>Login</span></a>
+    </div>
+  </header>
+
+  <main class="max-w-md w-full mx-auto my-auto py-6">
+    <div class="anf-card space-y-5 p-6 sm:p-8">
+      <div class="space-y-1">
+        <p class="anf-caption text-anf-accent">Email OTP onboarding</p>
+        <h1 class="text-2xl font-bold tracking-tight text-anf-text dark:text-white">Create account</h1>
+        <p id="register-subtitle" class="anf-support-text">Enter your details. We’ll verify your email before creating the account.</p>
+      </div>
+
+      <form id="signup-send-form" th:action="@{/auth/signup/send-otp}" method="post" class="space-y-3.5">
+        <div class="anf-form-group">
+          <label for="reg-name" class="anf-label">Full Name</label>
+          <input id="reg-name" name="displayName" type="text" autocomplete="name" required minlength="2" maxlength="120" placeholder="e.g. Rohan Patil" class="anf-input" />
+        </div>
+        <div class="anf-form-group">
+          <label for="reg-email" class="anf-label">Email Address (OTP will be sent here)</label>
+          <input id="reg-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" class="anf-input" />
+        </div>
+        <div class="anf-form-group">
+          <label for="reg-password" class="anf-label">Create Password</label>
+          <input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="At least 8 characters" class="anf-input" />
+        </div>
+        <button id="signup-send-button" type="submit" class="anf-btn anf-btn-accent anf-btn-lg w-full justify-center font-semibold"><span>Send email code</span><i data-lucide="arrow-right"></i></button>
+      </form>
+
+      <form id="signup-verify-form" th:action="@{/auth/signup/verify-otp}" method="post" class="hidden space-y-4">
+        <input type="hidden" name="email" id="signup-verify-email" />
+        <div class="p-3.5 rounded-xl bg-anf-subtle dark:bg-anf-primary border border-anf-border dark:border-white/10 text-xs flex items-center justify-between gap-2">
+          <p class="font-medium text-anf-text dark:text-white">Code sent to <strong id="signup-email-display"></strong></p>
+          <button type="button" id="signup-change-details" class="text-anf-accent font-semibold hover:underline shrink-0">Change</button>
+        </div>
+        <div class="anf-form-group">
+          <label for="signup-otp" class="anf-label">6-digit verification code</label>
+          <input id="signup-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required class="anf-input text-center text-xl font-bold tabular-nums tracking-[.4em]" />
+        </div>
+        <button id="signup-verify-button" type="submit" class="anf-btn anf-btn-accent anf-btn-lg w-full justify-center font-semibold"><span>Verify &amp; create account</span><i data-lucide="arrow-right"></i></button>
+        <button id="signup-resend-button" type="button" class="anf-btn anf-btn-outline anf-btn-sm w-full justify-center">Resend code</button>
+      </form>
+
+      <div class="pt-4 border-t border-anf-border dark:border-white/10 flex items-center justify-between text-xs text-anf-textMuted">
+        <span>Already registered?</span><a th:href="@{/login}" class="font-semibold text-anf-accent hover:underline">Sign in →</a>
+      </div>
+    </div>
+  </main>
+  <footer class="max-w-md w-full mx-auto text-center text-xs text-anf-textMuted py-2">© 2026 AniketFitness • @fit_aniket0909</footer>
+
+  <script th:src="@{/js/ui.js}"></script>
+  <script>
+    const signupSendForm = document.getElementById('signup-send-form');
+    const signupVerifyForm = document.getElementById('signup-verify-form');
+    let signupResendTimer;
+
+    async function submitSignupForm(form) {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json'},
+        body: new URLSearchParams(new FormData(form)),
+        credentials: 'same-origin'
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Request failed. Please try again.');
+      return data;
+    }
+
+    function startSignupCooldown() {
+      const button = document.getElementById('signup-resend-button');
+      let seconds = 30;
+      button.disabled = true;
+      button.textContent = `Resend code (${seconds}s)`;
+      clearInterval(signupResendTimer);
+      signupResendTimer = setInterval(() => {
+        seconds -= 1;
+        if (seconds <= 0) {
+          clearInterval(signupResendTimer);
+          button.disabled = false;
+          button.textContent = 'Resend code';
+        } else button.textContent = `Resend code (${seconds}s)`;
+      }, 1000);
+    }
+
+    signupSendForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('signup-send-button');
+      button.disabled = true;
+      try {
+        const result = await submitSignupForm(signupSendForm);
+        const email = document.getElementById('reg-email').value.trim();
+        document.getElementById('signup-verify-email').value = email;
+        document.getElementById('signup-email-display').textContent = email;
+        signupSendForm.classList.add('hidden');
+        signupVerifyForm.classList.remove('hidden');
+        document.getElementById('register-subtitle').textContent = 'Enter the code from your email. Your account will be created after verification.';
+        document.getElementById('signup-otp').focus();
+        AnfUI.toast(result.message, 'success');
+        startSignupCooldown();
+      } catch (error) { AnfUI.toast(error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+
+    signupVerifyForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('signup-verify-button');
+      button.disabled = true;
+      try {
+        const result = await submitSignupForm(signupVerifyForm);
+        AnfUI.toast(result.message, 'success');
+        window.location.assign(result.redirect || '/client/dashboard');
+      } catch (error) { AnfUI.toast(error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+
+    document.getElementById('signup-change-details').addEventListener('click', () => {
+      signupVerifyForm.classList.add('hidden');
+      signupSendForm.classList.remove('hidden');
+      document.getElementById('register-subtitle').textContent = 'Enter your details. We’ll verify your email before creating the account.';
+    });
+    document.getElementById('signup-resend-button').addEventListener('click', () => signupSendForm.requestSubmit());
+  </script>
+</body>
+</html>

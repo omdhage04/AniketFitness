@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Login — AniketFitness')}"></head>
+<body class="anf-auth-bg min-h-screen flex flex-col justify-between p-4 sm:p-6">
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header class="max-w-md w-full mx-auto flex items-center justify-between pt-2">
+    <a th:href="@{/}" class="flex items-center gap-2.5 no-underline">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs" style="background-color:#1C1E21;color:#CBB07A;border:1px solid rgba(186,154,94,.35)">AF</div>
+      <span class="font-bold text-sm tracking-tight text-anf-text dark:text-white">AniketFitness</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="AnfTheme.toggle()" aria-label="Toggle Dark Mode" class="anf-btn anf-btn-icon anf-btn-icon-sm"><i data-lucide="moon" class="w-4 h-4 dark:hidden"></i><i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i></button>
+      <a th:href="@{/}" class="anf-btn anf-btn-secondary anf-btn-sm"><i data-lucide="arrow-left"></i><span>Back</span></a>
+    </div>
+  </header>
+
+  <main class="max-w-md w-full mx-auto my-auto py-6">
+    <div class="anf-card space-y-5 p-6 sm:p-8">
+      <div class="space-y-1">
+        <p class="anf-caption text-anf-accent">Email verification</p>
+        <h1 class="text-2xl font-bold tracking-tight text-anf-text dark:text-white">Sign in</h1>
+        <p id="login-subtitle" class="anf-support-text">Enter your email and we’ll send you a one-time code.</p>
+      </div>
+
+      <form id="login-send-form" th:action="@{/auth/login/send-otp}" method="post" class="space-y-4">
+        <div class="anf-form-group">
+          <label for="login-email" class="anf-label">Email Address</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" class="anf-input" />
+        </div>
+        <button id="login-send-button" type="submit" class="anf-btn anf-btn-accent anf-btn-lg w-full justify-center font-semibold"><span>Send email code</span><i data-lucide="arrow-right"></i></button>
+      </form>
+
+      <form id="login-verify-form" th:action="@{/auth/login/verify-otp}" method="post" class="hidden space-y-4">
+        <input type="hidden" name="email" id="login-verify-email" />
+        <div class="p-3.5 rounded-xl bg-anf-subtle dark:bg-anf-primary border border-anf-border dark:border-white/10 text-xs flex items-center justify-between gap-2">
+          <p class="font-medium text-anf-text dark:text-white">Code sent to <strong id="login-email-display"></strong></p>
+          <button type="button" id="login-change-email" class="text-anf-accent font-semibold hover:underline shrink-0">Change</button>
+        </div>
+        <div class="anf-form-group">
+          <label for="login-otp" class="anf-label">6-digit verification code</label>
+          <input id="login-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required class="anf-input text-center text-xl font-bold tabular-nums tracking-[.4em]" />
+        </div>
+        <button id="login-verify-button" type="submit" class="anf-btn anf-btn-accent anf-btn-lg w-full justify-center font-semibold"><span>Verify &amp; sign in</span><i data-lucide="arrow-right"></i></button>
+        <button id="login-resend-button" type="button" class="anf-btn anf-btn-outline anf-btn-sm w-full justify-center">Resend code</button>
+      </form>
+
+      <div class="pt-4 border-t border-anf-border dark:border-white/10 flex items-center justify-between text-xs text-anf-textMuted">
+        <span>New to AniketFitness?</span><a th:href="@{/register}" class="font-semibold text-anf-accent hover:underline">Create account →</a>
+      </div>
+    </div>
+  </main>
+  <footer class="max-w-md w-full mx-auto text-center text-xs text-anf-textMuted py-2">© 2026 AniketFitness • @fit_aniket0909</footer>
+
+  <script th:src="@{/js/ui.js}"></script>
+  <script>
+    const sendForm = document.getElementById('login-send-form');
+    const verifyForm = document.getElementById('login-verify-form');
+    let resendTimer;
+
+    async function submitAuthForm(form) {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json'},
+        body: new URLSearchParams(new FormData(form)),
+        credentials: 'same-origin'
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Request failed. Please try again.');
+      return data;
+    }
+
+    function startLoginCooldown() {
+      const button = document.getElementById('login-resend-button');
+      let seconds = 30;
+      button.disabled = true;
+      button.textContent = `Resend code (${seconds}s)`;
+      clearInterval(resendTimer);
+      resendTimer = setInterval(() => {
+        seconds -= 1;
+        if (seconds <= 0) {
+          clearInterval(resendTimer);
+          button.disabled = false;
+          button.textContent = 'Resend code';
+        } else button.textContent = `Resend code (${seconds}s)`;
+      }, 1000);
+    }
+
+    sendForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('login-send-button');
+      button.disabled = true;
+      try {
+        const result = await submitAuthForm(sendForm);
+        const email = document.getElementById('login-email').value.trim();
+        document.getElementById('login-verify-email').value = email;
+        document.getElementById('login-email-display').textContent = email;
+        sendForm.classList.add('hidden');
+        verifyForm.classList.remove('hidden');
+        document.getElementById('login-subtitle').textContent = 'Enter the code from your email. It expires in 5 minutes.';
+        document.getElementById('login-otp').focus();
+        AnfUI.toast(result.message, 'success');
+        startLoginCooldown();
+      } catch (error) { AnfUI.toast(error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+
+    verifyForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('login-verify-button');
+      button.disabled = true;
+      try {
+        const result = await submitAuthForm(verifyForm);
+        AnfUI.toast(result.message, 'success');
+        window.location.assign(result.redirect || '/client/dashboard');
+      } catch (error) { AnfUI.toast(error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+
+    document.getElementById('login-change-email').addEventListener('click', () => {
+      verifyForm.classList.add('hidden');
+      sendForm.classList.remove('hidden');
+      document.getElementById('login-subtitle').textContent = 'Enter your email and we’ll send you a one-time code.';
+    });
+    document.getElementById('login-resend-button').addEventListener('click', () => sendForm.requestSubmit());
+    (function showAuthStatus() {
+      const params = new URLSearchParams(location.search);
+      if (params.get('error') === 'auth') AnfUI.toast('Please sign in to continue.', 'info');
+      if (params.get('error') === 'forbidden') AnfUI.toast('This account does not have access to that page.', 'error');
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Exercise Library — AniketFitness Trainer')}"></head>
+<body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/trainer.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <aside th:replace="~{fragments/trainer-layout :: sidebar('trainer-exercises')}"></aside>
+  <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-exercises')}"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header th:replace="~{fragments/trainer-layout :: topbar('Exercise Library', '9 Muscle Groups • Manage demonstrations & instructions')}"></header>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-animate>
+        <div class="relative flex-1 max-w-md">
+          <input id="ex-search" oninput="TrainerUI.filterTable('ex-search', '.ex-item')" type="text" placeholder="Search exercises (e.g., Bench Press, Squat)..." class="anf-input pl-10" />
+          <i data-lucide="search" class="w-4 h-4 text-anf-textMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+        <button type="button" onclick="AnfUI.openModal('add-exercise-modal')" class="anf-btn anf-btn-primary anf-btn-mobile-full">
+          <i data-lucide="plus"></i>
+          <span>Add Exercise</span>
+        </button>
+      </div>
+
+      <!-- 9 Anatomical Muscle Group Cards -->
+      <section class="space-y-3" data-animate>
+        <div class="flex items-center justify-between">
+          <h2 class="anf-section-title">Muscle Groups</h2>
+          <button type="button" onclick="TrainerUI.selectMuscleGroup(this, 'All')" class="anf-btn anf-btn-outline anf-btn-xs">Show All</button>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2.5">
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Chest')" class="anf-muscle-card selected">
+            <div class="anf-muscle-card-icon text-xs font-bold">CH</div>
+            <span class="anf-muscle-card-name">Chest</span>
+          </div>
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Back')" class="anf-muscle-card">
+            <div class="anf-muscle-card-icon text-xs font-bold">BK</div>
+            <span class="anf-muscle-card-name">Back</span>
+          </div>
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Shoulder')" class="anf-muscle-card">
+            <div class="anf-muscle-card-icon text-xs font-bold">SH</div>
+            <span class="anf-muscle-card-name">Shoulder</span>
+          </div>
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Biceps')" class="anf-muscle-card">
+            <div class="anf-muscle-card-icon text-xs font-bold">BI</div>
+            <span class="anf-muscle-card-name">Biceps</span>
+          </div>
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Triceps')" class="anf-muscle-card">
+            <div class="anf-muscle-card-icon text-xs font-bold">TR</div>
+            <span class="anf-muscle-card-name">Triceps</span>
+          </div>
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Legs')" class="anf-muscle-card">
+            <div class="anf-muscle-card-icon text-xs font-bold">LG</div>
+            <span class="anf-muscle-card-name">Legs</span>
+          </div>
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Forearms')" class="anf-muscle-card">
+            <div class="anf-muscle-card-icon text-xs font-bold">FA</div>
+            <span class="anf-muscle-card-name">Forearms</span>
+          </div>
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Core / Abs')" class="anf-muscle-card">
+            <div class="anf-muscle-card-icon text-xs font-bold">AB</div>
+            <span class="anf-muscle-card-name">Core / Abs</span>
+          </div>
+          <div onclick="TrainerUI.selectMuscleGroup(this, 'Cardio')" class="anf-muscle-card">
+            <div class="anf-muscle-card-icon text-xs font-bold">CD</div>
+            <span class="anf-muscle-card-name">Cardio</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exercise List -->
+      <section class="space-y-3" data-animate>
+        <h2 id="selected-muscle-title" class="anf-section-title">Chest Exercises</h2>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div data-muscle="Chest" class="ex-item anf-card anf-card-compact flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-lg font-bold flex items-center justify-center text-xs shrink-0" style="background-color: #1C1E21; color: #CBB07A;">CH</div>
+              <div class="min-w-0">
+                <span class="anf-caption text-anf-accent">Chest</span>
+                <h3 class="anf-card-title truncate">Barbell Bench Press</h3>
+                <p class="anf-support-text text-xs">Compound • Active</p>
+              </div>
+            </div>
+            <button type="button" onclick="AnfUI.toast('Editing Barbell Bench Press')" class="anf-btn anf-btn-secondary anf-btn-xs shrink-0">Edit</button>
+          </div>
+
+          <div data-muscle="Chest" class="ex-item anf-card anf-card-compact flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-lg font-bold flex items-center justify-center text-xs shrink-0" style="background-color: #1C1E21; color: #CBB07A;">CH</div>
+              <div class="min-w-0">
+                <span class="anf-caption text-anf-accent">Chest</span>
+                <h3 class="anf-card-title truncate">Incline Dumbbell Press</h3>
+                <p class="anf-support-text text-xs">Upper Pecs • Active</p>
+              </div>
+            </div>
+            <button type="button" onclick="AnfUI.toast('Editing Incline Dumbbell Press')" class="anf-btn anf-btn-secondary anf-btn-xs shrink-0">Edit</button>
+          </div>
+
+          <div data-muscle="Chest" class="ex-item anf-card anf-card-compact flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-lg font-bold flex items-center justify-center text-xs shrink-0" style="background-color: #1C1E21; color: #CBB07A;">CH</div>
+              <div class="min-w-0">
+                <span class="anf-caption text-anf-accent">Chest</span>
+                <h3 class="anf-card-title truncate">Cable Crossover</h3>
+                <p class="anf-support-text text-xs">Isolation • Active</p>
+              </div>
+            </div>
+            <button type="button" onclick="AnfUI.toast('Editing Cable Crossover')" class="anf-btn anf-btn-secondary anf-btn-xs shrink-0">Edit</button>
+          </div>
+
+          <div data-muscle="Back" class="ex-item hidden anf-card anf-card-compact flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-lg bg-anf-primary text-anf-accent font-bold flex items-center justify-center text-xs shrink-0">BK</div>
+              <div class="min-w-0">
+                <span class="anf-caption text-anf-accent">Back</span>
+                <h3 class="anf-card-title truncate">Lat Pulldown</h3>
+                <p class="anf-support-text text-xs">Width • Active</p>
+              </div>
+            </div>
+            <button type="button" onclick="AnfUI.toast('Editing Lat Pulldown')" class="anf-btn anf-btn-secondary anf-btn-xs shrink-0">Edit</button>
+          </div>
+
+          <div data-muscle="Legs" class="ex-item hidden anf-card anf-card-compact flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-lg bg-anf-primary text-anf-accent font-bold flex items-center justify-center text-xs shrink-0">LG</div>
+              <div class="min-w-0">
+                <span class="anf-caption text-anf-accent">Legs</span>
+                <h3 class="anf-card-title truncate">Barbell Back Squat</h3>
+                <p class="anf-support-text text-xs">Compound • Active</p>
+              </div>
+            </div>
+            <button type="button" onclick="AnfUI.toast('Editing Barbell Back Squat')" class="anf-btn anf-btn-secondary anf-btn-xs shrink-0">Edit</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add Exercise Modal -->
+  <div id="add-exercise-modal" class="hidden opacity-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-opacity duration-200">
+    <div data-modal-card class="anf-card w-full max-w-md space-y-4 shadow-2xl transform transition-all duration-200 scale-95">
+      <div class="flex items-center justify-between">
+        <h3 class="anf-section-title">Add Exercise</h3>
+        <button type="button" onclick="AnfUI.closeModal('add-exercise-modal')" class="anf-btn anf-btn-icon anf-btn-icon-sm"><i data-lucide="x"></i></button>
+      </div>
+      <form onsubmit="event.preventDefault(); AnfUI.closeModal('add-exercise-modal'); AnfUI.toast('Exercise added to library', 'success');" class="space-y-3">
+        <div><label class="anf-label">Exercise Name</label><input type="text" required placeholder="e.g. Incline Barbell Press" class="anf-input" /></div>
+        <div>
+          <label class="anf-label">Muscle Group</label>
+          <select class="anf-select">
+            <option>Chest</option><option>Back</option><option>Shoulder</option><option>Biceps</option>
+            <option>Triceps</option><option>Legs</option><option>Forearms</option><option>Core / Abs</option><option>Cardio</option>
+          </select>
+        </div>
+        <div><label class="anf-label">Instructions &amp; Cues</label><textarea rows="3" placeholder="Form instructions..." class="anf-textarea"></textarea></div>
+        <div><label class="anf-label">Demo Video URL (Optional)</label><input type="url" placeholder="https://..." class="anf-input" /></div>
+        <div class="anf-btn-row justify-end pt-2">
+          <button type="button" onclick="AnfUI.closeModal('add-exercise-modal')" class="anf-btn anf-btn-secondary">Cancel</button>
+          <button type="submit" class="anf-btn anf-btn-primary">Save Exercise</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/ui.js}"></script>
+  <script th:src="@{/js/trainer.js}"></script>
+</body>
+</html>

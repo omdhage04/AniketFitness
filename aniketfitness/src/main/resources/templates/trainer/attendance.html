@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Attendance — AniketFitness Trainer')}"></head>
+<body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/trainer.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <aside th:replace="~{fragments/trainer-layout :: sidebar('trainer-attendance')}"></aside>
+  <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-attendance')}"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header th:replace="~{fragments/trainer-layout :: topbar('Attendance & Reminders', '30-minute workout reminder confirmations')}"></header>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div class="grid grid-cols-3 gap-3 sm:gap-4" data-animate>
+        <div class="anf-stat">
+          <span class="anf-badge anf-badge-success self-start"><span class="anf-badge-dot"></span>Confirmed</span>
+          <p class="anf-stat-value tabular-nums mt-1">12</p>
+        </div>
+        <div class="anf-stat">
+          <span class="anf-badge anf-badge-warning self-start"><span class="anf-badge-dot"></span>Pending</span>
+          <p class="anf-stat-value tabular-nums mt-1">4</p>
+        </div>
+        <div class="anf-stat">
+          <span class="anf-badge anf-badge-danger self-start"><span class="anf-badge-dot"></span>Unavailable</span>
+          <p class="anf-stat-value tabular-nums mt-1">2</p>
+        </div>
+      </div>
+
+      <div class="anf-table-wrap" data-animate>
+        <table class="anf-table anf-table-mobile-cards">
+          <thead>
+            <tr>
+              <th>Client Name</th>
+              <th>Workout Date</th>
+              <th>Workout Time</th>
+              <th>Status</th>
+              <th>Confirmation Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Client" class="font-semibold">Rohan Patil</td>
+              <td data-label="Date" class="tabular-nums">29 Nov 2026</td>
+              <td data-label="Time" class="tabular-nums">7:00 AM</td>
+              <td data-label="Status"><span class="anf-badge anf-badge-success"><span class="anf-badge-dot"></span>CONFIRMED</span></td>
+              <td data-label="Confirmed At" class="tabular-nums text-anf-textMuted">6:32 AM</td>
+            </tr>
+            <tr>
+              <td data-label="Client" class="font-semibold">Siddharth Deshmukh</td>
+              <td data-label="Date" class="tabular-nums">29 Nov 2026</td>
+              <td data-label="Time" class="tabular-nums">8:30 AM</td>
+              <td data-label="Status"><span class="anf-badge anf-badge-success"><span class="anf-badge-dot"></span>CONFIRMED</span></td>
+              <td data-label="Confirmed At" class="tabular-nums text-anf-textMuted">8:04 AM</td>
+            </tr>
+            <tr>
+              <td data-label="Client" class="font-semibold">Priya Kulkarni</td>
+              <td data-label="Date" class="tabular-nums">29 Nov 2026</td>
+              <td data-label="Time" class="tabular-nums">6:00 PM</td>
+              <td data-label="Status"><span class="anf-badge anf-badge-warning"><span class="anf-badge-dot"></span>PENDING</span></td>
+              <td data-label="Confirmed At" class="text-anf-textMuted">—</td>
+            </tr>
+            <tr>
+              <td data-label="Client" class="font-semibold">Aarav Joshi</td>
+              <td data-label="Date" class="tabular-nums">29 Nov 2026</td>
+              <td data-label="Time" class="tabular-nums">7:30 PM</td>
+              <td data-label="Status"><span class="anf-badge anf-badge-danger"><span class="anf-badge-dot"></span>NOT_AVAILABLE</span></td>
+              <td data-label="Confirmed At" class="tabular-nums text-anf-textMuted">5:10 PM</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Clients — AniketFitness Trainer')}"></head>
+<body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/trainer.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <aside th:replace="~{fragments/trainer-layout :: sidebar('trainer-clients')}"></aside>
+  <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-clients')}"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header th:replace="~{fragments/trainer-layout :: topbar('Client Management', 'Add, search, activate/deactivate and manage credentials')}"></header>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-animate>
+        <div class="relative flex-1 max-w-md">
+          <input id="client-search" oninput="TrainerUI.filterTable('client-search', '.client-row')" type="text" placeholder="Search clients by name, email or phone..." class="anf-input pl-10" />
+          <i data-lucide="search" class="w-4 h-4 text-anf-textMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+        <button type="button" onclick="AnfUI.openModal('add-client-modal')" class="anf-btn anf-btn-primary anf-btn-mobile-full">
+          <i data-lucide="user-plus"></i>
+          <span>Add Client</span>
+        </button>
+      </div>
+
+      <div class="anf-table-wrap" data-animate>
+        <table class="anf-table anf-table-mobile-cards">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Phone / Email</th>
+              <th>Joined</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="client-row">
+              <td data-label="Client">
+                <div class="flex items-center gap-3">
+                  <div class="anf-avatar anf-avatar-sm bg-anf-accentSoft text-anf-accent">RP</div>
+                  <div>
+                    <p class="font-semibold">Rohan Patil</p>
+                    <p class="anf-support-text text-xs tabular-nums">ID: ANF1024</p>
+                  </div>
+                </div>
+              </td>
+              <td data-label="Contact">
+                <div>
+                  <p class="font-medium tabular-nums">+91 98765 43210</p>
+                  <p class="anf-support-text text-xs">rohan@aniketfitness.com</p>
+                </div>
+              </td>
+              <td data-label="Joined" class="tabular-nums">12 Aug 2026</td>
+              <td data-label="Status"><span class="anf-badge anf-badge-success"><span class="anf-badge-dot"></span>Active</span></td>
+              <td data-label="Actions">
+                <div class="anf-btn-row justify-end">
+                  <a th:href="@{/trainer/client-details}" class="anf-btn anf-btn-secondary anf-btn-xs">View</a>
+                  <button type="button" onclick="AnfUI.toast('Password reset link sent to Rohan')" class="anf-btn anf-btn-outline anf-btn-xs">Reset PW</button>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="client-row">
+              <td data-label="Client">
+                <div class="flex items-center gap-3">
+                  <div class="anf-avatar anf-avatar-sm bg-anf-accentSoft text-anf-accent">SD</div>
+                  <div>
+                    <p class="font-semibold">Siddharth Deshmukh</p>
+                    <p class="anf-support-text text-xs tabular-nums">ID: ANF1025</p>
+                  </div>
+                </div>
+              </td>
+              <td data-label="Contact">
+                <div>
+                  <p class="font-medium tabular-nums">+91 97654 32109</p>
+                  <p class="anf-support-text text-xs">siddharth@aniketfitness.com</p>
+                </div>
+              </td>
+              <td data-label="Joined" class="tabular-nums">03 Sep 2026</td>
+              <td data-label="Status"><span class="anf-badge anf-badge-success"><span class="anf-badge-dot"></span>Active</span></td>
+              <td data-label="Actions">
+                <div class="anf-btn-row justify-end">
+                  <a th:href="@{/trainer/client-details}" class="anf-btn anf-btn-secondary anf-btn-xs">View</a>
+                  <button type="button" onclick="AnfUI.toast('Password reset link sent to Siddharth')" class="anf-btn anf-btn-outline anf-btn-xs">Reset PW</button>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="client-row">
+              <td data-label="Client">
+                <div class="flex items-center gap-3">
+                  <div class="anf-avatar anf-avatar-sm">PK</div>
+                  <div>
+                    <p class="font-semibold">Priya Kulkarni</p>
+                    <p class="anf-support-text text-xs tabular-nums">ID: ANF1026</p>
+                  </div>
+                </div>
+              </td>
+              <td data-label="Contact">
+                <div>
+                  <p class="font-medium tabular-nums">+91 91234 56789</p>
+                  <p class="anf-support-text text-xs">priya@aniketfitness.com</p>
+                </div>
+              </td>
+              <td data-label="Joined" class="tabular-nums">19 Oct 2026</td>
+              <td data-label="Status"><span class="anf-badge anf-badge-neutral">Inactive</span></td>
+              <td data-label="Actions">
+                <div class="anf-btn-row justify-end">
+                  <a th:href="@{/trainer/client-details}" class="anf-btn anf-btn-secondary anf-btn-xs">View</a>
+                  <button type="button" onclick="AnfUI.toast('Client account activated', 'success')" class="anf-btn anf-btn-success anf-btn-xs">Activate</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add Client Modal -->
+  <div id="add-client-modal" class="hidden opacity-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-opacity duration-200">
+    <div data-modal-card class="anf-card w-full max-w-md space-y-4 shadow-2xl transform transition-all duration-200 scale-95">
+      <div class="flex items-center justify-between">
+        <h3 class="anf-section-title">Add New Client</h3>
+        <button type="button" onclick="AnfUI.closeModal('add-client-modal')" class="anf-btn anf-btn-icon anf-btn-icon-sm" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form onsubmit="event.preventDefault(); AnfUI.closeModal('add-client-modal'); AnfUI.toast('Client created and credentials assigned', 'success');" class="space-y-3">
+        <div><label class="anf-label">Full Name</label><input type="text" required placeholder="Full Name" class="anf-input" /></div>
+        <div><label class="anf-label">Email Address</label><input type="email" required placeholder="Email Address" class="anf-input" /></div>
+        <div><label class="anf-label">Phone Number</label><input type="tel" required placeholder="+91 98765 43210" class="anf-input tabular-nums" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="anf-label">Gender</label><select class="anf-select"><option>Male</option><option>Female</option></select></div>
+          <div><label class="anf-label">Date of Birth</label><input type="date" class="anf-input" /></div>
+        </div>
+        <div><label class="anf-label">Temporary Password</label><input type="password" required placeholder="Temporary Password" class="anf-input" /></div>
+        <div class="anf-btn-row justify-end pt-2">
+          <button type="button" onclick="AnfUI.closeModal('add-client-modal')" class="anf-btn anf-btn-secondary">Cancel</button>
+          <button type="submit" class="anf-btn anf-btn-primary">Create Client</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/ui.js}"></script>
+  <script th:src="@{/js/trainer.js}"></script>
+</body>
+</html>

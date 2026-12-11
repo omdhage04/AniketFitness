@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Analytics — AniketFitness Trainer')}"></head>
+<body class="min-h-screen flex bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/trainer.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <aside th:replace="~{fragments/trainer-layout :: sidebar('trainer-analytics')}"></aside>
+  <div th:replace="~{fragments/trainer-layout :: mobileDrawer('trainer-analytics')}"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header th:replace="~{fragments/trainer-layout :: topbar('Volume & Overload Analytics', 'Exercise-wise, muscle-group & session-to-session comparisons')}"></header>
+
+    <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div class="anf-card anf-card-compact grid sm:grid-cols-3 gap-3" data-animate>
+        <div>
+          <label class="anf-label">Client</label>
+          <select class="anf-select"><option>Rohan Patil (ANF1024)</option><option>Siddharth Deshmukh (ANF1025)</option></select>
+        </div>
+        <div>
+          <label class="anf-label">Muscle Group</label>
+          <select class="anf-select"><option>Chest</option><option>Back</option><option>Legs</option></select>
+        </div>
+        <div>
+          <label class="anf-label">Exercise</label>
+          <select class="anf-select"><option>Barbell Bench Press</option><option>Incline Dumbbell Press</option></select>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-5">
+        <section class="anf-card space-y-3" data-animate>
+          <div>
+            <span class="anf-caption text-anf-accent">Progressive Overload</span>
+            <h2 class="anf-section-title mt-0.5">Exercise Volume Trend (Bench Press)</h2>
+          </div>
+          <div class="h-60 w-full"><canvas id="analyticsExerciseChart"></canvas></div>
+        </section>
+
+        <section class="anf-card space-y-3" data-animate>
+          <div>
+            <span class="anf-caption text-anf-success">Muscle Group Performance</span>
+            <h2 class="anf-section-title mt-0.5">Chest Total Volume (KG)</h2>
+          </div>
+          <div class="h-60 w-full"><canvas id="analyticsMuscleChart"></canvas></div>
+        </section>
+      </div>
+
+      <section class="anf-table-wrap" data-animate>
+        <div class="px-5 py-4 border-b border-anf-divider dark:border-white/10 flex items-center justify-between">
+          <h2 class="anf-card-title">Recorded Exercise History (Weight × Reps)</h2>
+          <span class="anf-support-text">Latest Sessions</span>
+        </div>
+        <table class="anf-table tabular-nums">
+          <thead>
+            <tr><th>Date</th><th>Set 1</th><th>Set 2</th><th>Set 3</th><th>Set 4</th><th class="text-right">Volume</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="font-semibold">01 Nov</td><td>20×10</td><td>25×8</td><td>25×8</td><td class="text-anf-textMuted">—</td><td class="text-right font-semibold">600 KG</td></tr>
+            <tr><td class="font-semibold">08 Nov</td><td>20×12</td><td>25×10</td><td>30×8</td><td class="text-anf-textMuted">—</td><td class="text-right font-semibold">730 KG</td></tr>
+            <tr><td class="font-semibold">15 Nov</td><td>25×10</td><td>30×8</td><td>30×8</td><td>35×6</td><td class="text-right font-semibold text-anf-success">990 KG</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
+  <script th:src="@{/js/ui.js}"></script>
+  <script th:src="@{/js/analytics.js}"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      AnfCharts.renderLineChart('analyticsExerciseChart', ['01 Nov', '08 Nov', '15 Nov', '22 Nov', '29 Nov'], [600, 730, 990, 1080, 1200], 'Exercise Volume (KG)', '#BA9A5E');
+      AnfCharts.renderBarChart('analyticsMuscleChart', ['01 Nov', '08 Nov', '15 Nov', '22 Nov', '29 Nov'], [2000, 2200, 2350, 2500, 2720], 'Chest Volume (KG)');
+    });
+  </script>
+</body>
+</html>

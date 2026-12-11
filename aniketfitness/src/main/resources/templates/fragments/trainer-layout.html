@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+  <!-- Trainer Sidebar (Fixed-feel Sticky Desktop — Matte Black #0F0F11) -->
+  <aside th:fragment="sidebar(activePage)" class="hidden lg:flex flex-col w-60 shrink-0 min-h-screen sticky top-0 bg-anf-primary text-white border-r border-white/10 justify-between">
+    <div>
+      <!-- Brand -->
+      <a th:href="@{/trainer/dashboard}" class="anf-sidebar-brand no-underline">
+        <div class="anf-sidebar-brand-logo border border-anf-accent/35">AF</div>
+        <div>
+          <div class="anf-sidebar-brand-name text-white">AniketFitness</div>
+          <div class="anf-sidebar-brand-sub">Trainer Studio</div>
+        </div>
+      </a>
+
+      <!-- Navigation -->
+      <nav class="anf-sidebar-nav" aria-label="Trainer Workspace">
+        <p class="anf-sidebar-section-label">Workspace</p>
+        <a th:href="@{/trainer/dashboard}" th:classappend="${activePage == 'trainer-dashboard'} ? 'active' : ''" class="anf-sidebar-link">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </a>
+        <a th:href="@{/trainer/clients}" th:classappend="${activePage == 'trainer-clients'} ? 'active' : ''" class="anf-sidebar-link">
+          <i data-lucide="users"></i><span>Clients</span>
+        </a>
+        <a th:href="@{/trainer/exercise-library}" th:classappend="${activePage == 'trainer-exercises'} ? 'active' : ''" class="anf-sidebar-link">
+          <i data-lucide="dumbbell"></i><span>Exercise Library</span>
+        </a>
+        <a th:href="@{/trainer/workout-builder}" th:classappend="${activePage == 'trainer-builder'} ? 'active' : ''" class="anf-sidebar-link">
+          <i data-lucide="clipboard-list"></i><span>Workout Builder</span>
+        </a>
+        <a th:href="@{/trainer/workout-schedule}" th:classappend="${activePage == 'trainer-schedule'} ? 'active' : ''" class="anf-sidebar-link">
+          <i data-lucide="calendar"></i><span>Workout Schedule</span>
+        </a>
+        <a th:href="@{/trainer/attendance}" th:classappend="${activePage == 'trainer-attendance'} ? 'active' : ''" class="anf-sidebar-link">
+          <i data-lucide="check-circle-2"></i><span>Attendance</span>
+        </a>
+        <a th:href="@{/trainer/analytics}" th:classappend="${activePage == 'trainer-analytics'} ? 'active' : ''" class="anf-sidebar-link">
+          <i data-lucide="bar-chart-3"></i><span>Analytics</span>
+        </a>
+        <a th:href="@{/trainer/video-library}" th:classappend="${activePage == 'trainer-videos'} ? 'active' : ''" class="anf-sidebar-link">
+          <i data-lucide="video"></i><span>Video Library</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Bottom Profile & Switcher -->
+    <div class="anf-sidebar-footer space-y-2">
+      <div class="anf-sidebar-profile">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-[11px] border border-anf-accent/50 shrink-0" style="background-color: #2A2D32; color: #CBB07A;">CA</div>
+        <div class="min-w-0">
+          <span class="anf-sidebar-profile-name block truncate">Coach Aniket</span>
+          <span class="anf-sidebar-profile-role block truncate">@fit_aniket0909</span>
+        </div>
+      </div>
+      <a th:href="@{/client/dashboard}" class="anf-btn anf-btn-sm w-full bg-anf-secondary text-white hover:bg-white/10 justify-between">
+        <span>Client App</span>
+        <i data-lucide="arrow-up-right"></i>
+      </a>
+      <a th:href="@{/login}" class="anf-btn anf-btn-sm w-full text-white/65 hover:text-white hover:bg-white/5 justify-between">
+        <span>Logout</span>
+        <i data-lucide="log-out"></i>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Trainer Topbar (Sticky across Mobile + Desktop) -->
+  <header th:fragment="topbar(pageTitle, pageSubtitle)" class="sticky top-0 z-30 h-14 sm:h-16 px-4 sm:px-6 bg-white/92 dark:bg-anf-primary/92 backdrop-blur-md border-b border-anf-border dark:border-white/10 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <button type="button" onclick="AnfUI.toggleMobileDrawer()" class="anf-btn anf-btn-icon anf-btn-icon-sm lg:hidden shrink-0" aria-label="Open Navigation">
+        <i data-lucide="menu"></i>
+      </button>
+      <div class="min-w-0">
+        <h1 class="text-[16px] sm:text-[18px] font-bold tracking-tight text-anf-text dark:text-white truncate leading-tight" th:text="${pageTitle}">Trainer Dashboard</h1>
+        <p class="text-[12px] text-anf-textMuted hidden sm:block truncate" th:text="${pageSubtitle}">AniketFitness Command Center</p>
+      </div>
+    </div>
+
+    <div class="anf-btn-row shrink-0">
+      <a th:href="@{/client/dashboard}" class="anf-btn anf-btn-outline anf-btn-sm hidden sm:inline-flex">
+        <i data-lucide="smartphone"></i>
+        <span>Client View</span>
+      </a>
+      <button type="button" onclick="AnfTheme.toggle()" class="anf-btn anf-btn-icon anf-btn-icon-sm" aria-label="Toggle Theme" title="Toggle Theme">
+        <i data-lucide="moon" data-theme-icon class="w-4 h-4 dark:hidden"></i>
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+      </button>
+      <a th:href="@{/trainer/attendance}" class="anf-btn anf-btn-icon anf-btn-icon-sm relative" aria-label="Attendance Alerts" title="Attendance Confirmations">
+        <i data-lucide="bell" class="w-4 h-4"></i>
+        <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-anf-accent"></span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer for Trainer (Slide-in via AnfUI.toggleMobileDrawer()) -->
+  <div th:fragment="mobileDrawer(activePage)" class="lg:hidden">
+    <div id="drawer-backdrop" onclick="AnfUI.toggleMobileDrawer()" class="anf-mobile-drawer-backdrop"></div>
+    <aside id="trainer-mobile-drawer" class="anf-mobile-drawer text-white justify-between p-4">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-anf-secondary border border-anf-accent/40 text-anf-accent flex items-center justify-center font-bold text-xs">AF</div>
+            <div>
+              <span class="font-bold text-sm block leading-none">AniketFitness</span>
+              <span class="text-[10px] text-white/45 block mt-1">Trainer Studio</span>
+            </div>
+          </div>
+          <button type="button" onclick="AnfUI.toggleMobileDrawer()" class="anf-btn anf-btn-icon-sm bg-anf-secondary border-white/10 text-white" aria-label="Close Menu">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <nav class="space-y-1" aria-label="Mobile Trainer Navigation">
+          <a th:href="@{/trainer/dashboard}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-dashboard'} ? 'active' : ''"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+          <a th:href="@{/trainer/clients}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-clients'} ? 'active' : ''"><i data-lucide="users"></i><span>Clients</span></a>
+          <a th:href="@{/trainer/exercise-library}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-exercises'} ? 'active' : ''"><i data-lucide="dumbbell"></i><span>Exercise Library</span></a>
+          <a th:href="@{/trainer/workout-builder}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-builder'} ? 'active' : ''"><i data-lucide="clipboard-list"></i><span>Workout Builder</span></a>
+          <a th:href="@{/trainer/workout-schedule}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-schedule'} ? 'active' : ''"><i data-lucide="calendar"></i><span>Workout Schedule</span></a>
+          <a th:href="@{/trainer/attendance}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-attendance'} ? 'active' : ''"><i data-lucide="check-circle-2"></i><span>Attendance</span></a>
+          <a th:href="@{/trainer/analytics}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-analytics'} ? 'active' : ''"><i data-lucide="bar-chart-3"></i><span>Analytics</span></a>
+          <a th:href="@{/trainer/video-library}" class="anf-sidebar-link" th:classappend="${activePage == 'trainer-videos'} ? 'active' : ''"><i data-lucide="video"></i><span>Video Library</span></a>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t border-white/10 space-y-2">
+        <a th:href="@{/client/dashboard}" class="anf-btn anf-btn-sm w-full bg-anf-secondary text-white justify-between"><span>Client App</span><i data-lucide="arrow-up-right"></i></a>
+        <a th:href="@{/login}" class="anf-btn anf-btn-sm w-full text-white/65 hover:text-white justify-between"><span>Logout</span><i data-lucide="log-out"></i></a>
+      </div>
+    </aside>
+  </div>
+
+</body>
+</html>

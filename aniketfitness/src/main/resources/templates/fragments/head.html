@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title th:text="${title} ?: 'AniketFitness — Personal Training Platform'">AniketFitness</title>
+  <meta name="description" content="AniketFitness — Personal Training, Workout Tracking, Progressive Overload Analytics &amp; Coaching by Coach Aniket." />
+  <meta name="robots" content="index, follow" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#F4F1EA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" th:href="@{/manifest.json}" />
+
+  <!-- Local Theme & Design System (Zero external CDN latency) -->
+  <script th:src="@{/js/theme.js}"></script>
+  <link rel="stylesheet" th:href="@{/css/app.css}" />
+  <link rel="stylesheet" th:href="@{/css/utilities.css}" />
+
+  <!-- Local Lucide Icons -->
+  <script defer th:src="@{/js/vendor/lucide.min.js}"></script>
+</head>
+<body></body>
+</html>

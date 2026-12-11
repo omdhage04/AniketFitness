@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('AniketFitness — Personal Training &amp; Coaching')}"></head>
+<body class="anf-auth-bg min-h-screen flex flex-col justify-between">
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+
+  <!-- Clean Minimal Header -->
+  <header class="w-full border-b border-anf-border dark:border-white/10 bg-white/92 dark:bg-anf-primary/92 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <a th:href="@{/}" class="flex items-center gap-2.5 no-underline">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs tracking-tight"
+             style="background-color: #1C1E21; color: #CBB07A; border: 1px solid rgba(186,154,94,0.35);">AF</div>
+        <span class="font-bold text-base tracking-tight text-anf-text dark:text-white">AniketFitness</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium">
+        <a th:href="@{/public/about}" class="text-anf-textMuted hover:text-anf-primary dark:hover:text-anf-accent transition-colors no-underline">Coach</a>
+        <a th:href="@{/public/fitness-mindset}" class="text-anf-textMuted hover:text-anf-primary dark:hover:text-anf-accent transition-colors no-underline">Mindset</a>
+        <a th:href="@{/public/contact}" class="text-anf-textMuted hover:text-anf-primary dark:hover:text-anf-accent transition-colors no-underline">Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="AnfTheme.toggle()" aria-label="Toggle Theme" class="anf-btn anf-btn-icon anf-btn-icon-sm">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+        <a th:href="@{/login}" class="anf-btn anf-btn-primary anf-btn-sm">Login</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sleek Minimalist Hero -->
+  <main class="flex-1 flex items-center">
+    <section class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-12 sm:py-20 grid lg:grid-cols-12 gap-10 items-center">
+
+      <!-- Left: Primary Focus — Headline + Login & Create Account -->
+      <div class="lg:col-span-7 space-y-6" data-animate>
+        <span class="anf-badge anf-badge-gold">
+          <span class="anf-badge-dot"></span>
+          Coaching by Coach Aniket
+        </span>
+
+        <h1 class="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.08] text-anf-text dark:text-white">
+          Train Harder.<br />
+          <span class="text-anf-accent">Track Every Rep.</span>
+        </h1>
+
+        <p class="text-base sm:text-lg text-anf-textSecondary dark:text-white/70 leading-relaxed max-w-xl">
+          Your focused fitness companion for daily workouts, body progress, attendance, and personal coaching.
+        </p>
+
+        <!-- Primary Focal Point: Login & Create Account -->
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a th:href="@{/login}" class="anf-btn anf-btn-accent anf-btn-xl font-semibold px-7">
+            <span>Login</span>
+            <i data-lucide="arrow-right"></i>
+          </a>
+          <a th:href="@{/register}" class="anf-btn anf-btn-secondary anf-btn-xl font-semibold px-7">
+            <span>Create account</span>
+          </a>
+        </div>
+
+        <!-- Subtle 3-point summary -->
+        <div class="pt-4 flex flex-wrap items-center gap-6 text-xs font-medium text-anf-textMuted">
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="dumbbell" class="w-4 h-4 text-anf-accent"></i>
+            Daily workout splits
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="trending-up" class="w-4 h-4 text-anf-accent"></i>
+            Body &amp; strength tracking
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-anf-accent"></i>
+            Role-based access
+          </span>
+        </div>
+      </div>
+
+      <!-- Right: Clean Matte Charcoal Preview Card -->
+      <aside class="lg:col-span-5" data-animate>
+        <div class="anf-card-dark rounded-2xl p-6 sm:p-7 space-y-5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wide" style="color: #CBB07A;">Today's Training</span>
+            <span class="text-xs font-medium px-2.5 py-1 rounded-full" style="background-color: rgba(186,154,94,0.16); color: #CBB07A;">Active</span>
+          </div>
+
+          <div class="space-y-1">
+            <h2 class="text-2xl font-bold tracking-tight" style="color: #FAF8F4;">Chest &amp; Triceps</h2>
+            <p class="text-xs" style="color: rgba(250,248,244,0.65);">45 min · 8 exercises · Progressive overload</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <div class="rounded-xl p-3 text-center" style="background-color: rgba(255,255,255,0.05); border: 1px solid rgba(186,154,94,0.22);">
+              <span class="text-lg font-bold block" style="color: #CBB07A;">8+</span>
+              <span class="text-[11px] block mt-0.5" style="color: rgba(250,248,244,0.65);">Exercises</span>
+            </div>
+            <div class="rounded-xl p-3 text-center" style="background-color: rgba(255,255,255,0.05); border: 1px solid rgba(186,154,94,0.22);">
+              <span class="text-lg font-bold block" style="color: #CBB07A;">1-on-1</span>
+              <span class="text-[11px] block mt-0.5" style="color: rgba(250,248,244,0.65);">Coaching</span>
+            </div>
+            <div class="rounded-xl p-3 text-center" style="background-color: rgba(255,255,255,0.05); border: 1px solid rgba(186,154,94,0.22);">
+              <span class="text-lg font-bold block" style="color: #CBB07A;">100%</span>
+              <span class="text-[11px] block mt-0.5" style="color: rgba(250,248,244,0.65);">Tracked</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t flex items-center justify-between text-xs" style="border-color: rgba(255,255,255,0.10); color: rgba(250,248,244,0.70);">
+            <span>Sign in to view your plan</span>
+            <a th:href="@{/login}" class="font-semibold no-underline" style="color: #CBB07A;">Continue →</a>
+          </div>
+        </div>
+      </aside>
+
+    </section>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="border-t border-anf-border dark:border-white/10 py-5">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-anf-textMuted">
+      <span>© 2026 AniketFitness • @fit_aniket0909</span>
+      <div class="flex items-center gap-4">
+        <a th:href="@{/public/about}" class="text-anf-textMuted hover:text-anf-primary dark:hover:text-anf-accent no-underline">Coach</a>
+        <a th:href="@{/public/contact}" class="text-anf-textMuted hover:text-anf-primary dark:hover:text-anf-accent no-underline">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Attendance & Reminders — AniketFitness')}"></head>
+<body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/client.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/client-layout :: header('Attendance', '/client/dashboard')}"></header>
+
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+    <div class="anf-card anf-card-dark space-y-4" data-animate>
+      <div class="flex items-center justify-between">
+        <span class="anf-badge bg-white/10 text-anf-accent border border-anf-accent/30">Session Reminder</span>
+        <span class="text-xs font-medium text-white/70 tabular-nums">Today • 2:00 PM</span>
+      </div>
+      <p class="text-sm font-medium text-white leading-relaxed">
+        "Sir, Get Ready for Workout! तुमचे आजचे Workout Session दुपारी 2 वाजता आहे."
+      </p>
+      <div class="anf-btn-row">
+        <button id="btn-confirm" type="button" onclick="AnfClient.confirmAttendance('confirmed')" class="anf-btn anf-btn-success anf-btn-sm flex-1">
+          <i data-lucide="check"></i>
+          <span>I'm Ready</span>
+        </button>
+        <button id="btn-not-available" type="button" onclick="AnfClient.confirmAttendance('unavailable')" class="anf-btn anf-btn-sm bg-anf-secondary text-white border-white/15 hover:bg-white/10 flex-1">
+          <span>Not Available</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="anf-card anf-card-compact flex items-center justify-between" data-animate>
+      <div>
+        <span class="anf-caption text-anf-accent">November 2026</span>
+        <h2 class="text-xl font-bold tabular-nums mt-0.5">18 / 22 Days</h2>
+        <p class="anf-support-text">Consistent monthly attendance</p>
+      </div>
+      <div class="w-12 h-12 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10 flex items-center justify-center font-bold text-base tabular-nums">82%</div>
+    </div>
+  </main>
+
+  <nav th:replace="~{fragments/client-layout :: bottomNav('home')}"></nav>
+  <script th:src="@{/js/ui.js}"></script>
+  <script th:src="@{/js/client.js}"></script>
+</body>
+</html>

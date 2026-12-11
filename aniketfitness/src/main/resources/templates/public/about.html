@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Coach Profile — AniketFitness')}"></head>
+<body class="min-h-screen flex flex-col bg-anf-bg dark:bg-anf-primary">
+
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/public-nav :: navbar('about')}"></header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <section class="anf-card grid md:grid-cols-12 gap-6 items-center" data-animate>
+      <div class="md:col-span-4">
+        <div class="relative rounded-xl overflow-hidden aspect-square flex flex-col items-center justify-center border border-anf-accent/30" style="background-color: #1C1E21;">
+          <div class="w-20 h-20 rounded-2xl flex items-center justify-center font-bold text-2xl" style="background-color: #BA9A5E; color: #1C1E21;">CA</div>
+          <span class="text-xs font-semibold uppercase tracking-wide mt-3" style="color: #CBB07A;">Head Coach</span>
+          <span class="text-sm font-bold mt-1" style="color: #FAF8F4;">Aniket</span>
+        </div>
+      </div>
+
+      <div class="md:col-span-8 space-y-4">
+        <div>
+          <span class="anf-badge anf-badge-gold mb-2">Head Coach &amp; Founder</span>
+          <h1 class="anf-page-title">Coach Aniket</h1>
+          <p class="anf-support-text mt-0.5">Certified Personal Trainer &amp; Strength Conditioning Specialist</p>
+        </div>
+
+        <p class="text-sm text-anf-textSecondary dark:text-white/80 leading-relaxed">
+          With over <strong class="font-semibold text-anf-text dark:text-white">5+ years of hands-on coaching experience</strong>, Coach Aniket helps clients build sustainable strength, reduce body fat, and master exercise mechanics through structured progressive overload and disciplined nutrition.
+        </p>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="anf-stat anf-card-compact bg-anf-bg dark:bg-anf-primary">
+            <span class="anf-stat-value text-anf-accent tabular-nums">5+ Yrs</span>
+            <span class="anf-stat-label">Experience</span>
+          </div>
+          <div class="anf-stat anf-card-compact bg-anf-bg dark:bg-anf-primary">
+            <span class="anf-stat-value tabular-nums">200+</span>
+            <span class="anf-stat-label">Clients Coached</span>
+          </div>
+          <div class="anf-stat anf-card-compact bg-anf-bg dark:bg-anf-primary">
+            <span class="anf-stat-value">1-on-1</span>
+            <span class="anf-stat-label">Custom Plans</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="anf-card anf-card-dark flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" data-animate>
+      <div class="space-y-1 max-w-xl">
+        <span class="anf-caption text-anf-accent">Personal Training</span>
+        <h2 class="text-lg font-bold tracking-tight text-white">Looking for Personal Training?</h2>
+        <p class="text-xs sm:text-sm text-white/70">Get proper fitness guidance with personalized workout plans, diet guidance and professional support.</p>
+      </div>
+      <a th:href="@{/public/contact}" class="anf-btn anf-btn-accent anf-btn-lg anf-btn-mobile-full">
+        <span>Contact for Personal Training</span>
+        <i data-lucide="arrow-right"></i>
+      </a>
+    </section>
+  </main>
+
+  <footer th:replace="~{fragments/public-nav :: footer}"></footer>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

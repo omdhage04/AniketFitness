@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Offline — AniketFitness')}"></head>
+<body class="min-h-screen flex items-center justify-center p-4 bg-anf-bg dark:bg-anf-primary">
+  <div class="anf-card max-w-sm w-full text-center space-y-4" data-animate>
+    <div class="anf-empty-icon mx-auto bg-anf-warningSoft text-anf-warning">
+      <i data-lucide="wifi-off"></i>
+    </div>
+    <div>
+      <span class="anf-badge anf-badge-warning mb-2">Offline Mode</span>
+      <h1 class="anf-section-title">You are currently offline</h1>
+      <p class="anf-support-text mt-1.5">
+        AniketFitness requires an active connection to sync workouts, save immutable sets, and verify schedules.
+      </p>
+    </div>
+    <button type="button" onclick="window.location.reload()" class="anf-btn anf-btn-primary w-full">
+      <i data-lucide="refresh-cw"></i>
+      <span>Retry Connection</span>
+    </button>
+  </div>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

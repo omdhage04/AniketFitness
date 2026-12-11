@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Progress Photos — AniketFitness')}"></head>
+<body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/client.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/client-layout :: header('Progress Photos', '/client/my-progress')}"></header>
+
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+    <div class="flex items-center justify-between gap-2" data-animate>
+      <div>
+        <h1 class="anf-section-title">Monthly Photos</h1>
+        <p class="anf-support-text">Private Front, Side &amp; Back transformation check-in</p>
+      </div>
+      <span class="anf-badge anf-badge-gold">Nov 2026</span>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2.5" data-animate>
+      <label class="anf-card anf-card-compact anf-card-interactive cursor-pointer text-center space-y-2 border-dashed">
+        <div class="h-24 rounded-xl bg-anf-bg dark:bg-anf-primary flex items-center justify-center text-anf-textMuted">
+          <i data-lucide="user" class="w-7 h-7"></i>
+        </div>
+        <span class="text-xs font-semibold block">Front View</span>
+        <span class="anf-btn anf-btn-secondary anf-btn-xs w-full">Upload</span>
+        <input type="file" accept="image/*" class="hidden" onchange="AnfUI.toast('Front View photo staged', 'success')" />
+      </label>
+
+      <label class="anf-card anf-card-compact anf-card-interactive cursor-pointer text-center space-y-2 border-dashed">
+        <div class="h-24 rounded-xl bg-anf-bg dark:bg-anf-primary flex items-center justify-center text-anf-textMuted">
+          <i data-lucide="user" class="w-7 h-7"></i>
+        </div>
+        <span class="text-xs font-semibold block">Side View</span>
+        <span class="anf-btn anf-btn-secondary anf-btn-xs w-full">Upload</span>
+        <input type="file" accept="image/*" class="hidden" onchange="AnfUI.toast('Side View photo staged', 'success')" />
+      </label>
+
+      <label class="anf-card anf-card-compact anf-card-interactive cursor-pointer text-center space-y-2 border-dashed">
+        <div class="h-24 rounded-xl bg-anf-bg dark:bg-anf-primary flex items-center justify-center text-anf-textMuted">
+          <i data-lucide="user" class="w-7 h-7"></i>
+        </div>
+        <span class="text-xs font-semibold block">Back View</span>
+        <span class="anf-btn anf-btn-secondary anf-btn-xs w-full">Upload</span>
+        <input type="file" accept="image/*" class="hidden" onchange="AnfUI.toast('Back View photo staged', 'success')" />
+      </label>
+    </div>
+
+    <div class="anf-card anf-card-flush overflow-hidden" data-animate>
+      <div class="p-4 border-b border-anf-divider dark:border-white/10">
+        <h2 class="anf-card-title">Previous Months</h2>
+      </div>
+      <div>
+        <div class="anf-list-item">
+          <div class="anf-list-item-icon bg-anf-successSoft text-anf-success"><i data-lucide="check-circle-2"></i></div>
+          <div class="anf-list-item-content">
+            <p class="anf-list-item-title">October 2026</p>
+            <p class="anf-list-item-sub">3/3 private photos stored securely</p>
+          </div>
+          <span class="anf-badge anf-badge-success">Complete</span>
+        </div>
+        <div class="anf-list-item">
+          <div class="anf-list-item-icon bg-anf-successSoft text-anf-success"><i data-lucide="check-circle-2"></i></div>
+          <div class="anf-list-item-content">
+            <p class="anf-list-item-title">September 2026</p>
+            <p class="anf-list-item-sub">3/3 private photos stored securely</p>
+          </div>
+          <span class="anf-badge anf-badge-success">Complete</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav th:replace="~{fragments/client-layout :: bottomNav('progress')}"></nav>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Workout Schedule — AniketFitness')}"></head>
+<body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
+
+  <link rel="stylesheet" th:href="@{/css/client.css}" />
+  <div th:replace="~{fragments/ui-components :: toast}"></div>
+  <header th:replace="~{fragments/client-layout :: header('Weekly Schedule', '/client/dashboard')}"></header>
+
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+    <div class="anf-card anf-card-dark space-y-1.5" data-animate>
+      <span class="anf-caption text-anf-accent">Date-Wise Unlocking</span>
+      <h1 class="text-lg font-bold text-white">This Week's Plan</h1>
+      <p class="text-xs text-white/70">Future workouts are visible for planning and unlock automatically on their scheduled date.</p>
+    </div>
+
+    <a th:href="@{/client/workout-session}" class="anf-card anf-card-compact anf-card-interactive anf-card-accent block no-underline" data-animate>
+      <div class="flex items-center justify-between">
+        <span class="anf-badge anf-badge-gold">Today • Active</span>
+        <span class="anf-btn anf-btn-primary anf-btn-xs">Start</span>
+      </div>
+      <h2 class="anf-card-title mt-2.5">Chest &amp; Triceps Hypertrophy</h2>
+      <p class="anf-support-text mt-0.5 tabular-nums">8 Exercises • 45 Min • 7:00 AM</p>
+    </a>
+
+    <div onclick="AnfUI.toast('Locked until Monday, Nov 30 (Server Date Controlled)', 'warning')" class="anf-workout-locked anf-card anf-card-compact cursor-pointer opacity-80" data-animate>
+      <div class="flex items-center justify-between">
+        <span class="anf-badge anf-badge-neutral">Mon, Nov 30 • Scheduled</span>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-anf-textMuted"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Locked</span>
+      </div>
+      <h2 class="anf-card-title mt-2.5">Back &amp; Biceps</h2>
+      <p class="anf-support-text mt-0.5 tabular-nums">7 Exercises • 50 Min • 7:00 AM</p>
+    </div>
+
+    <div onclick="AnfUI.toast('Locked until Tuesday, Dec 1 (Server Date Controlled)', 'warning')" class="anf-workout-locked anf-card anf-card-compact cursor-pointer opacity-80" data-animate>
+      <div class="flex items-center justify-between">
+        <span class="anf-badge anf-badge-neutral">Tue, Dec 1 • Scheduled</span>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-anf-textMuted"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Locked</span>
+      </div>
+      <h2 class="anf-card-title mt-2.5">Legs &amp; Core</h2>
+      <p class="anf-support-text mt-0.5 tabular-nums">8 Exercises • 55 Min • 7:00 AM</p>
+    </div>
+
+    <div onclick="AnfUI.toast('Locked until Wednesday, Dec 2 (Server Date Controlled)', 'warning')" class="anf-workout-locked anf-card anf-card-compact cursor-pointer opacity-80" data-animate>
+      <div class="flex items-center justify-between">
+        <span class="anf-badge anf-badge-neutral">Wed, Dec 2 • Scheduled</span>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-anf-textMuted"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Locked</span>
+      </div>
+      <h2 class="anf-card-title mt-2.5">Shoulder &amp; Abs</h2>
+      <p class="anf-support-text mt-0.5 tabular-nums">6 Exercises • 40 Min • 7:00 AM</p>
+    </div>
+  </main>
+
+  <nav th:replace="~{fragments/client-layout :: bottomNav('workout')}"></nav>
+  <script th:src="@{/js/ui.js}"></script>
+</body>
+</html>
