@@ -1,55 +1,268 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Shared Videos — AniketFitness')}"></head>
+
+<head th:replace="~{fragments/head :: head('Shared Videos — AniketFitness')}">
+</head>
+
 <body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
 
-  <link rel="stylesheet" th:href="@{/css/client.css}" />
-  <div th:replace="~{fragments/ui-components :: toast}"></div>
-  <header th:replace="~{fragments/client-layout :: header('Shared Videos', null)}"></header>
+<link rel="stylesheet" th:href="@{/css/client.css}" />
 
-  <main class="max-w-lg mx-auto p-4 space-y-4">
+<div th:replace="~{fragments/ui-components :: toast}"></div>
+
+<header th:replace="~{fragments/client-layout :: header('Shared Videos', null)}">
+</header>
+
+<main class="max-w-lg mx-auto p-4 space-y-4">
+
     <div data-animate>
-      <h1 class="anf-section-title">Coach Form Videos</h1>
-      <p class="anf-support-text">Private demonstration videos shared with 24-hour server-verified access</p>
+        <h1 class="anf-section-title">Coach Form Videos</h1>
+
+        <p class="anf-support-text">
+            Private demonstration videos shared with 24-hour access.
+        </p>
     </div>
 
-    <div class="anf-card anf-card-flush overflow-hidden" data-animate>
-      <div id="short-player-box" class="relative w-full aspect-[9/16] max-h-[520px] bg-anf-primary overflow-hidden flex items-center justify-center">
-        <span class="anf-badge bg-anf-accent text-anf-primary absolute top-3 left-3 z-10">Expires in 18h 24m</span>
-        <button type="button" onclick="playSharedShort('short-player-box', 'dElWPCCx9g0')" class="anf-btn anf-btn-icon w-14 h-14 rounded-full bg-white text-anf-primary shadow-lg z-10" aria-label="Play Video">
-          <i data-lucide="play" class="w-6 h-6"></i>
-        </button>
-      </div>
-      <div class="p-4">
-        <span class="anf-caption text-anf-accent">Form Demo • Shared by Coach Aniket</span>
-        <h2 class="anf-card-title mt-0.5">Coach Form Breakdown — Short Demo</h2>
-        <p class="anf-support-text mt-1">Activated: Today 6:00 AM • Valid for 24 hours</p>
-      </div>
+    <!-- Empty State -->
+
+    <div th:if="${#lists.isEmpty(videos)}"
+         class="anf-card p-6 text-center">
+
+        <i data-lucide="video-off"
+           class="w-10 h-10 mx-auto mb-3 text-anf-textMuted">
+        </i>
+
+        <h3 class="anf-card-title">
+            No Videos Shared
+        </h3>
+
+        <p class="anf-support-text mt-2">
+            Your coach hasn't shared any videos with you yet.
+        </p>
+
     </div>
 
-    <div class="anf-workout-locked anf-card anf-card-compact flex items-center justify-between gap-3 opacity-75" data-animate>
-      <div>
-        <span class="anf-badge anf-badge-neutral">Expired (24h Window Ended)</span>
-        <h3 class="anf-card-title mt-2">Barbell Back Squat — Depth Guide</h3>
-        <p class="anf-support-text text-xs">Expired Yesterday</p>
-      </div>
-      <i data-lucide="lock" class="w-4 h-4 text-anf-textMuted shrink-0"></i>
-    </div>
-  </main>
+    <!-- Video List -->
 
-  <nav th:replace="~{fragments/client-layout :: bottomNav('videos')}"></nav>
-  <script th:src="@{/js/ui.js}"></script>
-  <script>
-    window.playSharedShort = function(containerId, videoId) {
-      const box = document.getElementById(containerId);
-      if (!box) return;
-      box.innerHTML =
-        '<iframe class="w-full h-full border-0" ' +
-        'src="https://www.youtube.com/embed/' + encodeURIComponent(videoId) + '?autoplay=1&rel=0&modestbranding=1&playsinline=1" ' +
-        'title="Coach Form Video" ' +
-        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
-        'allowfullscreen></iframe>';
+    <div th:each="video : ${videos}"
+         class="anf-card anf-card-flush overflow-hidden"
+         data-animate>
+
+        <!-- ACTIVE VIDEO -->
+
+        <div th:if="${video.active}">
+
+            <div class="relative w-full aspect-[9/16]
+                        max-h-[520px] bg-anf-primary
+                        overflow-hidden flex items-center justify-center"
+                 th:id="|player-${video.shareId}|"
+                 th:attr="data-expiry=${video.expiresAt}">
+
+                <span class="anf-badge bg-anf-accent text-anf-primary
+                             absolute top-3 left-3 z-10"
+                      th:id="|expiry-${video.shareId}|">
+
+                    Active
+
+                </span>
+
+                <img th:src="|https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg|"
+                     alt="Coach demonstration video"
+                     class="absolute inset-0 w-full h-full object-cover opacity-40">
+
+                <button type="button"
+                        th:attr="onclick=|playSharedShort('player-${video.shareId}', '${video.shareId}')|"
+                        class="anf-btn anf-btn-icon w-14 h-14
+                               rounded-full bg-white text-anf-primary
+                               shadow-lg z-10"
+                        aria-label="Play Video">
+
+                    <i data-lucide="play" class="w-6 h-6"></i>
+
+                </button>
+
+            </div>
+
+            <div class="p-4">
+
+                <span class="anf-caption text-anf-accent"
+                      th:text="${video.muscleGroup != null
+                          ? video.muscleGroup : 'Form Demo'}">
+                </span>
+
+                <h2 class="anf-card-title mt-1"
+                    th:text="${video.title}">
+                </h2>
+
+                <p class="anf-support-text mt-1">
+                    Shared by your coach
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- EXPIRED VIDEO -->
+
+        <div th:unless="${video.active}"
+             class="anf-workout-locked anf-card anf-card-compact
+                    flex items-center justify-between gap-3 opacity-75">
+
+            <div>
+
+                <span class="anf-badge anf-badge-neutral">
+                    Expired — Access Ended
+                </span>
+
+                <h3 class="anf-card-title mt-2"
+                    th:text="${video.title}">
+                </h3>
+
+                <p class="anf-support-text text-xs mt-1">
+                    24-hour access window ended
+                </p>
+
+            </div>
+
+            <i data-lucide="lock"
+               class="w-5 h-5 text-anf-textMuted shrink-0">
+            </i>
+
+        </div>
+
+    </div>
+
+</main>
+
+<nav th:replace="~{fragments/client-layout :: bottomNav('videos')}">
+</nav>
+
+<script th:src="@{/js/ui.js}"></script>
+
+<script>
+
+    // Server-authorized YouTube playback
+
+    window.playSharedShort = async function(containerId, shareId) {
+
+        const box = document.getElementById(containerId);
+
+        if (!box) return;
+
+        const expiry = new Date(box.dataset.expiry + 'Z');
+
+        if (isNaN(expiry.getTime()) || expiry <= new Date()) {
+
+            showExpired(box);
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                `/client/shared-videos/${encodeURIComponent(shareId)}/play`,
+                {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Access expired');
+            }
+
+            const data = await response.json();
+
+            const iframe = document.createElement('iframe');
+
+            iframe.className = 'w-full h-full border-0';
+
+            iframe.src =
+                'https://www.youtube-nocookie.com/embed/' +
+                encodeURIComponent(data.youtubeId) +
+                '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+
+            iframe.title = 'Coach Form Video';
+
+            iframe.allow =
+                'accelerometer; autoplay; clipboard-write; ' +
+                'encrypted-media; gyroscope; picture-in-picture; web-share';
+
+            iframe.allowFullscreen = true;
+
+            box.replaceChildren(iframe);
+
+        } catch (error) {
+
+            showExpired(box);
+
+        }
+
     };
-  </script>
+
+
+    function showExpired(box) {
+
+        box.innerHTML =
+            '<div class="text-center text-white p-5">' +
+            '<i data-lucide="lock"></i>' +
+            '<p class="mt-2">Video access expired or unavailable.</p>' +
+            '</div>';
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    }
+
+
+    // Expiry countdown
+
+    function updateVideoExpiry() {
+
+        document.querySelectorAll('[data-expiry]').forEach(box => {
+
+            const expiry = new Date(box.dataset.expiry + 'Z');
+
+            const badge = document.getElementById(
+                'expiry-' + box.id.replace('player-', '')
+            );
+
+            const remaining = expiry.getTime() - Date.now();
+
+            if (remaining <= 0) {
+
+                showExpired(box);
+
+                if (badge) {
+                    badge.textContent = 'Expired';
+                }
+
+                return;
+            }
+
+            const hours = Math.floor(remaining / 3600000);
+
+            const minutes = Math.floor(
+                (remaining % 3600000) / 60000
+            );
+
+            if (badge) {
+                badge.textContent =
+                    `Expires in ${hours}h ${minutes}m`;
+            }
+
+        });
+
+    }
+
+    updateVideoExpiry();
+
+    setInterval(updateVideoExpiry, 30000);
+
+</script>
+
 </body>
 </html>

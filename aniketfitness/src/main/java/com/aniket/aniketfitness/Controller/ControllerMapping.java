@@ -1,8 +1,9 @@
 package com.aniket.aniketfitness.Controller;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 /** Routes application pages to their matching Thymeleaf templates. */
 @Controller
@@ -19,6 +20,8 @@ public class ControllerMapping {
         "/client/attendance",
         "/client/exercise-performance",
         "/client/notifications",
+        "/client/profile",
+        "/client/progress-photos",
         "/client/shared-videos",
         "/client/workout-history",
         "/client/workout-schedule",
@@ -28,7 +31,6 @@ public class ControllerMapping {
         "/trainer/clients",
         "/trainer/dashboard",
         "/trainer/exercise-library",
-        "/trainer/video-library",
         "/trainer/workout-builder",
         "/trainer/workout-schedule"
     })

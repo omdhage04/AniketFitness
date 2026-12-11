@@ -237,6 +237,73 @@ CREATE TABLE IF NOT EXISTS notifications (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+
+USE aniket;
+
+-- 1. Trainer's YouTube video library
+CREATE TABLE IF NOT EXISTS training_video (
+    id BINARY(16) NOT NULL,
+    trainer_id BINARY(16) NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    muscle_group VARCHAR(60) NULL,
+    youtube_video_id CHAR(11) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    PRIMARY KEY (id),
+
+    KEY ix_video_trainer (trainer_id, is_active, created_at),
+
+    CONSTRAINT fk_video_trainer
+        FOREIGN KEY (trainer_id)
+        REFERENCES app_user(id)
+        ON DELETE RESTRICT
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_0900_ai_ci;
+
+
+-- 2. Client-specific 24-hour video access
+CREATE TABLE IF NOT EXISTS shared_video_access (
+    id BINARY(16) NOT NULL,
+    video_id BINARY(16) NOT NULL,
+    client_id BINARY(16) NOT NULL,
+    shared_by BINARY(16) NOT NULL,
+
+    shared_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    expires_at DATETIME(6) NOT NULL,
+    revoked_at DATETIME(6) NULL,
+
+    PRIMARY KEY (id),
+
+    KEY ix_shared_video_client (
+        client_id,
+        expires_at,
+        revoked_at
+    ),
+
+    KEY ix_shared_video_video (video_id),
+
+    CONSTRAINT fk_shared_video
+        FOREIGN KEY (video_id)
+        REFERENCES training_video(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_shared_client
+        FOREIGN KEY (client_id)
+        REFERENCES app_user(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_shared_by
+        FOREIGN KEY (shared_by)
+        REFERENCES app_user(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT ck_shared_video_expiry
+        CHECK (expires_at > shared_at)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_0900_ai_ci;
 -- ----------------------------------------------------------------------------
 -- Deployment Cleanup & Schema Migration (idempotent for MySQL 8.0+)
 -- ----------------------------------------------------------------------------
