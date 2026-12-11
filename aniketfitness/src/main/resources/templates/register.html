@@ -42,9 +42,17 @@
 
       <form id="signup-verify-form" th:action="@{/auth/signup/verify-otp}" method="post" class="hidden space-y-4">
         <input type="hidden" name="email" id="signup-verify-email" />
-        <div class="p-3.5 rounded-xl bg-anf-subtle dark:bg-anf-primary border border-anf-border dark:border-white/10 text-xs flex items-center justify-between gap-2">
-          <p class="font-medium text-anf-text dark:text-white">Code sent to <strong id="signup-email-display"></strong></p>
-          <button type="button" id="signup-change-details" class="text-anf-accent font-semibold hover:underline shrink-0">Change</button>
+        <div class="p-3.5 rounded-xl bg-black/5 dark:bg-white/5 border border-anf-accent/30 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-anf-accentSoft text-anf-accent flex items-center justify-center shrink-0">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[11px] text-anf-textMuted block leading-none">Verification code sent to</span>
+              <strong id="signup-email-display" class="text-xs font-semibold text-anf-text dark:text-white truncate block mt-1"></strong>
+            </div>
+          </div>
+          <button type="button" id="signup-change-details" class="anf-btn anf-btn-outline anf-btn-xs shrink-0">Change</button>
         </div>
         <div class="anf-form-group">
           <label for="signup-otp" class="anf-label">6-digit verification code</label>
@@ -81,9 +89,8 @@
         document.getElementById('signup-email-display').textContent = email;
         signupSendForm.classList.add('hidden');
         signupVerifyForm.classList.remove('hidden');
-        document.getElementById('register-subtitle').textContent = 'Enter the code from your email. Your account will be created after verification.';
+        document.getElementById('register-subtitle').textContent = 'Enter the 6-digit code from your email. Your account will be created after verification.';
         document.getElementById('signup-otp').focus();
-        AnfUI.showInlineAlert(alertId, result.message, 'success');
         AnfUI.startCooldown(signupResendBtn, 30);
       } catch (error) {
         AnfUI.showInlineAlert(alertId, error.message, 'error');

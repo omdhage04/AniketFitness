@@ -25,7 +25,7 @@
 
     <!-- Empty State -->
 
-    <div th:if="${#lists.isEmpty(videos)}"
+    <div th:if="${videos == null or #lists.isEmpty(videos)}"
          class="anf-card p-6 text-center">
 
         <i data-lucide="video-off"

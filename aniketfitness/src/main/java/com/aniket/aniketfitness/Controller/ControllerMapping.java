@@ -20,9 +20,6 @@ public class ControllerMapping {
         "/client/attendance",
         "/client/exercise-performance",
         "/client/notifications",
-        "/client/profile",
-        "/client/progress-photos",
-        "/client/shared-videos",
         "/client/workout-history",
         "/client/workout-schedule",
         "/trainer/analytics",
@@ -36,6 +33,6 @@ public class ControllerMapping {
     })
     public String page(HttpServletRequest request) {
         String path = request.getServletPath();
-        return "/".equals(path) ? "index" : path.substring(1);
+        return (path == null || path.isEmpty() || "/".equals(path)) ? "index" : path.substring(1);
     }
 }

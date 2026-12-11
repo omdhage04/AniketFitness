@@ -95,14 +95,15 @@ html.dark {
 .anf-auth-bg {
   background-color: var(--anf-bg);
   background-image:
-    radial-gradient(at 15% 15%, rgba(186, 154, 94, 0.08) 0px, transparent 50%),
-    radial-gradient(at 85% 85%, rgba(28, 30, 33, 0.04) 0px, transparent 50%);
+    radial-gradient(circle at 12% 18%, rgba(186, 154, 94, 0.16) 0px, transparent 48%),
+    radial-gradient(circle at 88% 82%, rgba(28, 30, 33, 0.08) 0px, transparent 52%),
+    radial-gradient(circle at 50% 50%, rgba(203, 176, 122, 0.06) 0px, transparent 60%);
 }
 html.dark .anf-auth-bg {
   background-color: var(--anf-bg);
   background-image:
-    radial-gradient(at 15% 15%, rgba(186, 154, 94, 0.07) 0px, transparent 50%),
-    radial-gradient(at 85% 85%, rgba(255, 255, 255, 0.02) 0px, transparent 50%);
+    radial-gradient(circle at 14% 16%, rgba(186, 154, 94, 0.14) 0px, transparent 48%),
+    radial-gradient(circle at 86% 84%, rgba(203, 176, 122, 0.07) 0px, transparent 52%);
 }
 
 /* --- Global Reset --- */
@@ -408,34 +409,46 @@ html.dark .anf-btn-primary:hover:not(:disabled) {
    CARD SYSTEM — Kotak811-style: clean borders, minimal shadow, tight radius
    ========================================================================== */
 .anf-card {
-  background-color: var(--anf-surface);
-  border: 1px solid var(--anf-border);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: var(--anf-radius-lg);
   padding: 20px;
-  box-shadow: var(--anf-shadow-sm);
+  box-shadow: 0 8px 30px rgba(28, 30, 33, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   transition: border-color var(--anf-duration) var(--anf-ease),
-              box-shadow var(--anf-duration) var(--anf-ease);
+              box-shadow var(--anf-duration) var(--anf-ease),
+              transform var(--anf-duration) var(--anf-ease);
 }
 .anf-card-compact { padding: 16px; }
 .anf-card-flush { padding: 0; }
 
 .anf-card-interactive:hover {
   border-color: var(--anf-accent);
-  box-shadow: var(--anf-shadow-sm);
+  box-shadow: 0 10px 32px rgba(186, 154, 94, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 .anf-card-interactive {
   cursor: pointer;
 }
 
-/* Dark featured card (Neutral Matte Charcoal) */
+/* Dark featured card (Frosted Matte Charcoal Glass) */
 .anf-card-dark {
-  background: #1C1E21;
-  border-color: rgba(186, 154, 94, 0.25);
+  background: linear-gradient(140deg, rgba(28, 30, 33, 0.92), rgba(17, 18, 21, 0.88));
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(186, 154, 94, 0.3);
   color: var(--anf-text-inverse);
-  box-shadow: var(--anf-shadow-md);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(203, 176, 122, 0.14);
 }
-html.dark .anf-card { box-shadow: var(--anf-shadow-sm); }
-html.dark .anf-card-dark { background: #18191C; border-color: rgba(186, 154, 94, 0.28); }
+html.dark .anf-card {
+  background: rgba(26, 27, 30, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html.dark .anf-card-dark {
+  background: linear-gradient(140deg, rgba(24, 25, 28, 0.9), rgba(15, 16, 18, 0.86));
+  border-color: rgba(186, 154, 94, 0.32);
+}
 .anf-card-dark .anf-text-muted-override {
   color: rgba(255,255,255,0.55);
 }
@@ -460,10 +473,17 @@ html.dark .anf-card-dark { background: #18191C; border-color: rgba(186, 154, 94,
   flex-direction: column;
   gap: 6px;
   padding: 16px;
-  background-color: var(--anf-surface);
-  border: 1px solid var(--anf-border);
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: var(--anf-radius-lg);
-  box-shadow: var(--anf-shadow-xs);
+  box-shadow: 0 4px 20px rgba(28, 30, 33, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+html.dark .anf-stat {
+  background: rgba(26, 27, 30, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .anf-stat-icon {
   width: 36px;
