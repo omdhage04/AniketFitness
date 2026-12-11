@@ -4,9 +4,7 @@
 
   <!-- Brand Logo Component (link variant used by public-nav) -->
   <a th:fragment="brandLogo(href, subtitle)" th:href="@{${href}}" class="flex items-center gap-2.5 no-underline group">
-    <div class="w-9 h-9 rounded-xl bg-anf-primary dark:bg-anf-secondary border border-anf-accent/35 text-anf-accent flex items-center justify-center font-bold text-xs tracking-tight transition-transform duration-150 group-hover:scale-105">
-      AF
-    </div>
+    <img th:src="@{/assets/icons/af-logo.svg}" alt="AniketFitness" class="w-9 h-9 rounded-xl transition-transform duration-150 group-hover:scale-105 shrink-0" />
     <div>
       <div class="flex items-center gap-1.5">
         <span class="font-bold text-sm tracking-tight text-anf-text dark:text-white leading-none">AniketFitness</span>
@@ -18,10 +16,7 @@
 
   <!-- Brand Logo Component (compact size variant) -->
   <div th:fragment="brand-logo(size)" class="flex items-center gap-2.5">
-    <div th:classappend="${size == 'lg'} ? 'w-10 h-10 text-sm' : 'w-8 h-8 text-xs'"
-         class="rounded-xl bg-anf-primary flex items-center justify-center text-anf-accent font-bold tracking-tight border border-anf-accent/30">
-      AF
-    </div>
+    <img th:src="@{/assets/icons/af-logo.svg}" alt="AniketFitness" th:classappend="${size == 'lg'} ? 'w-10 h-10' : 'w-8 h-8'" class="rounded-xl shrink-0" />
     <div>
       <div th:classappend="${size == 'lg'} ? 'text-base' : 'text-sm'"
            class="font-bold tracking-tight text-anf-text dark:text-white leading-none">AniketFitness</div>

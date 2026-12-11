@@ -27,10 +27,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -312,5 +314,13 @@ public class ClientProgressController {
         boolean open = windowService.isWindowOpen(today);
         model.addAttribute("windowOpen", open);
         model.addAttribute("nextOpenDate", windowService.nextOpenDateLabel(today));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public String handleMaxUploadSize(HttpServletRequest request, RedirectAttributes ra) {
+        ra.addFlashAttribute("errorMsg", "File is too large. Maximum allowed size is 10 MB.");
+        String referer = request.getHeader("Referer");
+        if (referer != null && referer.contains("/client/progress-photos")) return "redirect:/client/progress-photos";
+        return "redirect:/client/health-reports";
     }
 }

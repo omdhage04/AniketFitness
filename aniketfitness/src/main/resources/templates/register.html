@@ -5,7 +5,7 @@
   <div th:replace="~{fragments/ui-components :: toast}"></div>
   <header class="max-w-md w-full mx-auto flex items-center justify-between pt-2">
     <a th:href="@{/}" class="flex items-center gap-2.5 no-underline">
-      <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs" style="background-color:#1C1E21;color:#CBB07A;border:1px solid rgba(186,154,94,.35)">AF</div>
+      <img th:src="@{/assets/icons/af-logo.svg}" alt="AniketFitness" class="w-9 h-9 rounded-xl shrink-0" />
       <span class="font-bold text-sm tracking-tight text-anf-text dark:text-white">AniketFitness</span>
     </a>
     <div class="flex items-center gap-2">
@@ -63,6 +63,7 @@
 
   <script th:src="@{/js/ui.js}"></script>
   <script>
+    (() => {
     const signupSendForm = document.getElementById('signup-send-form');
     const signupVerifyForm = document.getElementById('signup-verify-form');
     const signupResendBtn = document.getElementById('signup-resend-button');
@@ -121,6 +122,7 @@
       if (params.get('notice') === 'signup') {
         AnfUI.showInlineAlert(alertId, 'No account found with this email. Please sign up below.', 'info');
       }
+    })();
     })();
   </script>
 </body>

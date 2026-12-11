@@ -40,7 +40,7 @@ public class SessionAuthorizationInterceptor implements HandlerInterceptor {
         String role = (String) roleValue;
         boolean clientPage = path.startsWith("/client/");
         boolean authorized = clientPage
-            ? role.equals("CLIENT") || role.equals("ADMIN")
+            ? role.equals("CLIENT") || role.equals("TRAINER") || role.equals("ADMIN")
             : role.equals("TRAINER") || role.equals("ADMIN");
         if (!authorized) {
             response.sendRedirect("/login?error=forbidden");

@@ -117,20 +117,22 @@
   <script th:src="@{/js/ui.js}"></script>
   <script th:src="@{/js/analytics.js}"></script>
   <script th:inline="javascript">
+    (() => {
     const weightLabels = /*[[${chartLabels}]]*/ [];
     const weightValues = /*[[${chartValues}]]*/ [];
 
-    function openEditWeight(btn) {
+    window.openEditWeight = function openEditWeight(btn) {
       document.getElementById('edit-weight-form').action = `/client/my-progress/weight/${btn.dataset.id}/update`;
       document.getElementById('edit-weight-input').value = btn.dataset.weight;
       AnfUI.openModal('edit-weight-modal');
-    }
+    };
 
     document.addEventListener('DOMContentLoaded', () => {
       if (weightLabels.length) {
         AnfCharts.renderLineChart('clientWeightChart', weightLabels, weightValues, 'Weight (KG)', '#34A853');
       }
     });
+    })();
   </script>
 </body>
 </html>
