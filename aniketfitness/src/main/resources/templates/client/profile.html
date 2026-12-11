@@ -64,11 +64,13 @@
         </span>
         <span id="profile-theme-state" class="text-xs font-medium text-anf-textMuted px-2.5 py-1 rounded-full border border-anf-border">Off</span>
       </button>
-      <a th:href="@{/login}" class="anf-list-item text-anf-danger">
-        <span class="anf-list-item-icon bg-anf-dangerSoft text-anf-danger"><i data-lucide="log-out"></i></span>
-        <span class="anf-list-item-content anf-list-item-title text-anf-danger font-semibold">Logout</span>
-        <span class="anf-list-item-chevron text-anf-danger"><i data-lucide="chevron-right"></i></span>
-      </a>
+      <form th:action="@{/logout}" method="post" class="w-full">
+        <button type="submit" class="anf-list-item w-full text-left text-anf-danger">
+          <span class="anf-list-item-icon bg-anf-dangerSoft text-anf-danger"><i data-lucide="log-out"></i></span>
+          <span class="anf-list-item-content anf-list-item-title text-anf-danger font-semibold">Logout</span>
+          <span class="anf-list-item-chevron text-anf-danger"><i data-lucide="chevron-right"></i></span>
+        </button>
+      </form>
     </div>
   </main>
 

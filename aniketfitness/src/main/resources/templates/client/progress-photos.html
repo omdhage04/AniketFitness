@@ -4,68 +4,56 @@
 <body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
 
   <link rel="stylesheet" th:href="@{/css/client.css}" />
-  <div th:replace="~{fragments/ui-components :: toast}"></div>
   <header th:replace="~{fragments/client-layout :: header('Progress Photos', '/client/my-progress')}"></header>
 
   <main class="max-w-lg mx-auto p-4 space-y-4">
     <div class="flex items-center justify-between gap-2" data-animate>
       <div>
         <h1 class="anf-section-title">Monthly Photos</h1>
-        <p class="anf-support-text">Private Front, Side &amp; Back transformation check-in</p>
+        <p class="anf-support-text">Open 30th–5th • 1 upload per month</p>
       </div>
-      <span class="anf-badge anf-badge-gold">Nov 2026</span>
+      <span th:if="${windowOpen and !photoUploadedThisMonth}" class="anf-badge anf-badge-success">Open</span>
+      <span th:unless="${windowOpen and !photoUploadedThisMonth}" class="anf-badge bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">Locked</span>
     </div>
 
-    <div class="grid grid-cols-3 gap-2.5" data-animate>
-      <label class="anf-card anf-card-compact anf-card-interactive cursor-pointer text-center space-y-2 border-dashed">
-        <div class="h-24 rounded-xl bg-anf-bg dark:bg-anf-primary flex items-center justify-center text-anf-textMuted">
-          <i data-lucide="user" class="w-7 h-7"></i>
-        </div>
-        <span class="text-xs font-semibold block">Front View</span>
-        <span class="anf-btn anf-btn-secondary anf-btn-xs w-full">Upload</span>
-        <input type="file" accept="image/*" class="hidden" onchange="AnfUI.toast('Front View photo staged', 'success')" />
-      </label>
+    <div th:if="${successMsg}" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 text-xs font-medium" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="rounded-xl border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300 px-3.5 py-2.5 text-xs font-medium" th:text="${errorMsg}"></div>
 
-      <label class="anf-card anf-card-compact anf-card-interactive cursor-pointer text-center space-y-2 border-dashed">
-        <div class="h-24 rounded-xl bg-anf-bg dark:bg-anf-primary flex items-center justify-center text-anf-textMuted">
-          <i data-lucide="user" class="w-7 h-7"></i>
-        </div>
-        <span class="text-xs font-semibold block">Side View</span>
-        <span class="anf-btn anf-btn-secondary anf-btn-xs w-full">Upload</span>
-        <input type="file" accept="image/*" class="hidden" onchange="AnfUI.toast('Side View photo staged', 'success')" />
-      </label>
-
-      <label class="anf-card anf-card-compact anf-card-interactive cursor-pointer text-center space-y-2 border-dashed">
-        <div class="h-24 rounded-xl bg-anf-bg dark:bg-anf-primary flex items-center justify-center text-anf-textMuted">
-          <i data-lucide="user" class="w-7 h-7"></i>
-        </div>
-        <span class="text-xs font-semibold block">Back View</span>
-        <span class="anf-btn anf-btn-secondary anf-btn-xs w-full">Upload</span>
-        <input type="file" accept="image/*" class="hidden" onchange="AnfUI.toast('Back View photo staged', 'success')" />
-      </label>
+    <div th:if="${!windowOpen}" class="rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 px-3.5 py-2.5 text-xs font-medium">
+      Photo check-in is locked. Uploads open from 30th to 5th (next window: <strong th:text="${nextOpenDate}">30th</strong>).
     </div>
+    <div th:if="${windowOpen and photoUploadedThisMonth}" class="rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 px-3.5 py-2.5 text-xs font-medium">
+      You have already uploaded your photo for this month. Next upload opens next month (<strong th:text="${nextOpenDate}">30th</strong>).
+    </div>
+
+    <form th:if="${windowOpen and !photoUploadedThisMonth}" th:action="@{/client/progress-photos}" method="post" enctype="multipart/form-data" class="anf-card space-y-3" data-animate>
+      <div class="anf-form-group">
+        <label for="photo-view" class="anf-label">View Type</label>
+        <select id="photo-view" name="viewLabel" class="anf-input">
+          <option value="Front View">Front View</option>
+          <option value="Side View">Side View</option>
+          <option value="Back View">Back View</option>
+        </select>
+      </div>
+      <div class="anf-form-group">
+        <label for="photo-file" class="anf-label">Select Transformation Photo</label>
+        <input id="photo-file" name="file" type="file" accept="image/*" required class="anf-input" />
+      </div>
+      <button type="submit" class="anf-btn anf-btn-primary anf-btn-lg w-full justify-center">Upload Monthly Photo</button>
+    </form>
 
     <div class="anf-card anf-card-flush overflow-hidden" data-animate>
       <div class="p-4 border-b border-anf-divider dark:border-white/10">
-        <h2 class="anf-card-title">Previous Months</h2>
+        <h2 class="anf-card-title">Uploaded Photos</h2>
       </div>
-      <div>
-        <div class="anf-list-item">
-          <div class="anf-list-item-icon bg-anf-successSoft text-anf-success"><i data-lucide="check-circle-2"></i></div>
-          <div class="anf-list-item-content">
-            <p class="anf-list-item-title">October 2026</p>
-            <p class="anf-list-item-sub">3/3 private photos stored securely</p>
-          </div>
-          <span class="anf-badge anf-badge-success">Complete</span>
+      <div th:if="${#lists.isEmpty(photos)}" class="p-4 text-xs text-anf-textMuted">No progress photos uploaded yet.</div>
+      <div th:each="p : ${photos}" class="anf-list-item">
+        <div class="anf-list-item-icon bg-anf-successSoft text-anf-success"><i data-lucide="check-circle-2"></i></div>
+        <div class="anf-list-item-content">
+          <p class="anf-list-item-title truncate" th:text="${p.description + ' — ' + p.originalName}">Photo</p>
+          <p class="anf-list-item-sub" th:text="${#temporals.format(p.createdAt, 'dd MMM yyyy')}">Date</p>
         </div>
-        <div class="anf-list-item">
-          <div class="anf-list-item-icon bg-anf-successSoft text-anf-success"><i data-lucide="check-circle-2"></i></div>
-          <div class="anf-list-item-content">
-            <p class="anf-list-item-title">September 2026</p>
-            <p class="anf-list-item-sub">3/3 private photos stored securely</p>
-          </div>
-          <span class="anf-badge anf-badge-success">Complete</span>
-        </div>
+        <a th:href="@{/client/assets/{id}/download(id=${p.id})}" target="_blank" class="anf-btn anf-btn-secondary anf-btn-xs shrink-0">View</a>
       </div>
     </div>
   </main>

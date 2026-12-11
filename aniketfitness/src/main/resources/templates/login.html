@@ -22,6 +22,8 @@
         <p id="login-subtitle" class="anf-support-text">Enter your email and we’ll send you a one-time code.</p>
       </div>
 
+      <div id="login-alert" class="hidden" role="alert"></div>
+
       <form id="login-send-form" th:action="@{/auth/login/send-otp}" method="post" class="space-y-4">
         <div class="anf-form-group">
           <label for="login-email" class="anf-label">Email Address</label>
@@ -55,77 +57,66 @@
   <script>
     const sendForm = document.getElementById('login-send-form');
     const verifyForm = document.getElementById('login-verify-form');
-    let resendTimer;
-
-    async function submitAuthForm(form) {
-      const response = await fetch(form.action, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json'},
-        body: new URLSearchParams(new FormData(form)),
-        credentials: 'same-origin'
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Request failed. Please try again.');
-      return data;
-    }
-
-    function startLoginCooldown() {
-      const button = document.getElementById('login-resend-button');
-      let seconds = 30;
-      button.disabled = true;
-      button.textContent = `Resend code (${seconds}s)`;
-      clearInterval(resendTimer);
-      resendTimer = setInterval(() => {
-        seconds -= 1;
-        if (seconds <= 0) {
-          clearInterval(resendTimer);
-          button.disabled = false;
-          button.textContent = 'Resend code';
-        } else button.textContent = `Resend code (${seconds}s)`;
-      }, 1000);
-    }
+    const resendBtn = document.getElementById('login-resend-button');
+    const alertId = 'login-alert';
 
     sendForm.addEventListener('submit', async event => {
       event.preventDefault();
       const button = document.getElementById('login-send-button');
+      const email = document.getElementById('login-email').value.trim();
       button.disabled = true;
+      AnfUI.hideInlineAlert(alertId);
       try {
-        const result = await submitAuthForm(sendForm);
-        const email = document.getElementById('login-email').value.trim();
+        const result = await AnfUI.submitAuthForm(sendForm);
         document.getElementById('login-verify-email').value = email;
         document.getElementById('login-email-display').textContent = email;
         sendForm.classList.add('hidden');
         verifyForm.classList.remove('hidden');
         document.getElementById('login-subtitle').textContent = 'Enter the code from your email. It expires in 5 minutes.';
         document.getElementById('login-otp').focus();
-        AnfUI.toast(result.message, 'success');
-        startLoginCooldown();
-      } catch (error) { AnfUI.toast(error.message, 'error'); }
-      finally { button.disabled = false; }
+        AnfUI.showInlineAlert(alertId, result.message, 'success');
+        AnfUI.startCooldown(resendBtn, 30);
+      } catch (error) {
+        if (error.redirect) {
+          AnfUI.showInlineAlert(alertId, `${error.message} Redirecting to sign up...`, 'info');
+          setTimeout(() => {
+            window.location.assign(`${error.redirect}?email=${encodeURIComponent(email)}&notice=signup`);
+          }, 1400);
+          return;
+        }
+        AnfUI.showInlineAlert(alertId, error.message, 'error');
+        button.disabled = false;
+      }
+      if (!verifyForm.classList.contains('hidden')) button.disabled = false;
     });
 
     verifyForm.addEventListener('submit', async event => {
       event.preventDefault();
       const button = document.getElementById('login-verify-button');
       button.disabled = true;
+      AnfUI.hideInlineAlert(alertId);
       try {
-        const result = await submitAuthForm(verifyForm);
-        AnfUI.toast(result.message, 'success');
+        const result = await AnfUI.submitAuthForm(verifyForm);
+        AnfUI.showInlineAlert(alertId, result.message, 'success');
         window.location.assign(result.redirect || '/client/dashboard');
-      } catch (error) { AnfUI.toast(error.message, 'error'); }
-      finally { button.disabled = false; }
+      } catch (error) {
+        AnfUI.showInlineAlert(alertId, error.message, 'error');
+        button.disabled = false;
+      }
     });
 
     document.getElementById('login-change-email').addEventListener('click', () => {
       verifyForm.classList.add('hidden');
       sendForm.classList.remove('hidden');
+      AnfUI.hideInlineAlert(alertId);
       document.getElementById('login-subtitle').textContent = 'Enter your email and we’ll send you a one-time code.';
     });
-    document.getElementById('login-resend-button').addEventListener('click', () => sendForm.requestSubmit());
+    resendBtn.addEventListener('click', () => sendForm.requestSubmit());
     (function showAuthStatus() {
       const params = new URLSearchParams(location.search);
-      if (params.get('error') === 'auth') AnfUI.toast('Please sign in to continue.', 'info');
-      if (params.get('error') === 'forbidden') AnfUI.toast('This account does not have access to that page.', 'error');
+      if (params.get('error') === 'auth') AnfUI.showInlineAlert(alertId, 'Please sign in to continue.', 'info');
+      if (params.get('error') === 'forbidden') AnfUI.showInlineAlert(alertId, 'This account does not have access to that page.', 'error');
+      if (params.has('logout')) AnfUI.showInlineAlert(alertId, 'You have been signed out safely.', 'success');
     })();
   </script>
 </body>

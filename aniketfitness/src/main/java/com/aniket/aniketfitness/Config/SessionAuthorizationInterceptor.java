@@ -10,14 +10,34 @@ public class SessionAuthorizationInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String path = request.getServletPath();
-        if (!path.startsWith("/client/") && !path.startsWith("/trainer/")) return true;
+        var session = request.getSession(false);
+        Object userIdValue = session == null ? null : session.getAttribute("AUTH_USER_ID");
+        Object roleValue = session == null ? null : session.getAttribute("AUTH_ROLE");
+        boolean isLoggedIn = userIdValue instanceof String uid && !uid.isBlank() && roleValue instanceof String;
 
-        Object roleValue = request.getSession(false) == null ? null
-            : request.getSession(false).getAttribute("AUTH_ROLE");
-        if (!(roleValue instanceof String role)) {
+        if ("/".equals(path) || "/login".equals(path) || "/register".equals(path)) {
+            if (isLoggedIn) {
+                String role = (String) roleValue;
+                String target = ("TRAINER".equals(role) || "ADMIN".equals(role))
+                    ? "/trainer/dashboard" : "/client/dashboard";
+                response.sendRedirect(target);
+                return false;
+            }
+            return true;
+        }
+
+        if (!path.startsWith("/client/") && !path.startsWith("/trainer/") && !"/dashboard".equals(path)) {
+            return true;
+        }
+
+        if (!isLoggedIn) {
             response.sendRedirect("/login?error=auth");
             return false;
         }
+
+        if ("/dashboard".equals(path)) return true;
+
+        String role = (String) roleValue;
         boolean clientPage = path.startsWith("/client/");
         boolean authorized = clientPage
             ? role.equals("CLIENT") || role.equals("ADMIN")

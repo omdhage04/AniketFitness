@@ -11,7 +11,7 @@ CREATE DATABASE IF NOT EXISTS aniket
 USE aniket;
 
 -- ----------------------------------------------------------------------------
--- 1. Users & OTP Verification (BCrypt password_hash + Role-based Routing)
+-- 1. Users (Email OTP + Google OAuth2, Role-based Routing)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -19,20 +19,10 @@ CREATE TABLE IF NOT EXISTS users (
   full_name VARCHAR(100) NOT NULL,
   phone VARCHAR(20) NOT NULL UNIQUE,
   email VARCHAR(120) NOT NULL UNIQUE,
-  password_hash VARCHAR(100) NOT NULL,
+  age INT NULL,
   role ENUM('CLIENT', 'TRAINER', 'ADMIN') NOT NULL DEFAULT 'CLIENT',
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS otp_verifications (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  phone VARCHAR(20) NOT NULL,
-  otp_hash VARCHAR(100) NOT NULL,
-  expires_at DATETIME NOT NULL,
-  verified BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_otp_phone (phone)
 ) ENGINE=InnoDB;
 
 -- ----------------------------------------------------------------------------
@@ -246,3 +236,26 @@ CREATE TABLE IF NOT EXISTS notifications (
   CONSTRAINT fk_notif_user
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------------
+-- Deployment Cleanup & Schema Migration (idempotent for MySQL 8.0+)
+-- ----------------------------------------------------------------------------
+DROP TABLE IF EXISTS otp_verifications;
+
+SET @has_users_pwd := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'password_hash'
+);
+SET @sql_drop_users_pwd := IF(@has_users_pwd > 0, 'ALTER TABLE users DROP COLUMN password_hash', 'SELECT 1');
+PREPARE stmt_drop_users_pwd FROM @sql_drop_users_pwd;
+EXECUTE stmt_drop_users_pwd;
+DEALLOCATE PREPARE stmt_drop_users_pwd;
+
+SET @has_users_age := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'age'
+);
+SET @sql_add_users_age := IF(@has_users_age = 0, 'ALTER TABLE users ADD COLUMN age INT NULL', 'SELECT 1');
+PREPARE stmt_add_users_age FROM @sql_add_users_age;
+EXECUTE stmt_add_users_age;
+DEALLOCATE PREPARE stmt_add_users_age;

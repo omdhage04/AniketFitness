@@ -295,6 +295,64 @@ window.AnfUI = {
 
   formatNumber(n) {
     return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  },
+
+  showInlineAlert(target, message, type = 'info') {
+    const el = typeof target === 'string' ? document.getElementById(target) : target;
+    if (!el || !message) return;
+    const styles = {
+      error: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
+      success: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+      info: 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200'
+    };
+    const dot = {
+      error: 'bg-red-500',
+      success: 'bg-emerald-500',
+      info: 'bg-amber-500'
+    };
+    el.className = `rounded-xl border px-3.5 py-2.5 text-xs font-medium flex items-start gap-2.5 transition-all ${styles[type] || styles.info}`;
+    el.innerHTML = `<span class="w-2 h-2 rounded-full mt-1 shrink-0 ${dot[type] || dot.info}"></span><span class="leading-relaxed"></span>`;
+    el.querySelector('span:last-child').textContent = message;
+  },
+
+  hideInlineAlert(target) {
+    const el = typeof target === 'string' ? document.getElementById(target) : target;
+    if (el) el.classList.add('hidden');
+  },
+
+  async submitAuthForm(form) {
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json' },
+      body: new URLSearchParams(new FormData(form)),
+      credentials: 'same-origin'
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const err = new Error(data.message || 'Request failed. Please try again.');
+      err.status = response.status;
+      err.redirect = data.redirect || '';
+      throw err;
+    }
+    return data;
+  },
+
+  startCooldown(button, seconds = 30) {
+    if (!button) return;
+    let remaining = seconds;
+    button.disabled = true;
+    button.textContent = `Resend code (${remaining}s)`;
+    clearInterval(button._cooldownTimer);
+    button._cooldownTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(button._cooldownTimer);
+        button.disabled = false;
+        button.textContent = 'Resend code';
+      } else {
+        button.textContent = `Resend code (${remaining}s)`;
+      }
+    }, 1000);
   }
 };
 

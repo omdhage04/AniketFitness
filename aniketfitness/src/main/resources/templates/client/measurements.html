@@ -4,68 +4,84 @@
 <body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
 
   <link rel="stylesheet" th:href="@{/css/client.css}" />
-  <div th:replace="~{fragments/ui-components :: toast}"></div>
   <header th:replace="~{fragments/client-layout :: header('Measurements (CM)', '/client/my-progress')}"></header>
 
   <main class="max-w-lg mx-auto p-4 space-y-4">
     <div class="flex items-center justify-between gap-2" data-animate>
       <div>
         <h1 class="anf-section-title">Body Measurements</h1>
-        <p class="anf-support-text">Monthly comparison in centimeters (CM)</p>
+        <p class="anf-support-text">Open 30th–5th of every month (CM)</p>
       </div>
-      <button type="button" onclick="AnfUI.openModal('add-measure-modal')" class="anf-btn anf-btn-primary anf-btn-sm">
+      <button th:if="${windowOpen}" type="button" onclick="AnfUI.openModal('add-measure-modal')" class="anf-btn anf-btn-primary anf-btn-sm">
         <i data-lucide="plus"></i>
         <span>Update</span>
       </button>
+      <span th:unless="${windowOpen}" class="anf-badge bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">Locked</span>
+    </div>
+
+    <div th:if="${successMsg}" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 text-xs font-medium" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="rounded-xl border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300 px-3.5 py-2.5 text-xs font-medium" th:text="${errorMsg}"></div>
+    <div th:unless="${windowOpen}" class="rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 px-3.5 py-2.5 text-xs font-medium">
+      Monthly check-in is locked. Measurements open from 30th to 5th (next window: <strong th:text="${nextOpenDate}">30th</strong>).
     </div>
 
     <div class="grid grid-cols-2 gap-2.5" data-animate>
       <div class="anf-stat">
         <span class="anf-stat-label">Arm</span>
-        <p class="anf-stat-value tabular-nums">38.5 cm</p>
-        <span class="anf-stat-change up">+0.8 cm vs Oct</span>
+        <p class="anf-stat-value tabular-nums" th:text="${latest != null and latest.armsCm != null ? latest.armsCm + ' cm' : '—'}">—</p>
       </div>
       <div class="anf-stat">
         <span class="anf-stat-label">Chest</span>
-        <p class="anf-stat-value tabular-nums">104.0 cm</p>
-        <span class="anf-stat-change up">+1.2 cm vs Oct</span>
+        <p class="anf-stat-value tabular-nums" th:text="${latest != null and latest.chestCm != null ? latest.chestCm + ' cm' : '—'}">—</p>
       </div>
       <div class="anf-stat">
         <span class="anf-stat-label">Belly / Waist</span>
-        <p class="anf-stat-value tabular-nums">81.2 cm</p>
-        <span class="anf-stat-change up">-2.1 cm vs Oct</span>
+        <p class="anf-stat-value tabular-nums" th:text="${latest != null and latest.waistCm != null ? latest.waistCm + ' cm' : '—'}">—</p>
       </div>
       <div class="anf-stat">
         <span class="anf-stat-label">Hips</span>
-        <p class="anf-stat-value tabular-nums">95.0 cm</p>
-        <span class="text-xs font-medium text-anf-textMuted">-0.5 cm vs Oct</span>
+        <p class="anf-stat-value tabular-nums" th:text="${latest != null and latest.hipsCm != null ? latest.hipsCm + ' cm' : '—'}">—</p>
       </div>
       <div class="anf-card anf-card-compact col-span-2 flex items-center justify-between">
         <div>
           <span class="anf-stat-label block">Thighs</span>
-          <p class="anf-stat-value tabular-nums mt-0.5">58.4 cm</p>
+          <p class="anf-stat-value tabular-nums mt-0.5" th:text="${latest != null and latest.thighsCm != null ? latest.thighsCm + ' cm' : '—'}">—</p>
         </div>
-        <span class="anf-badge anf-badge-success">+1.0 cm vs Oct</span>
+        <span class="anf-badge anf-badge-gold" th:text="${latest != null ? 'Weight: ' + (latest.weightKg != null ? latest.weightKg + ' kg' : '—') : 'No entries yet'}">No entries yet</span>
       </div>
     </div>
 
-    <section class="anf-card space-y-3" data-animate>
-      <h2 class="anf-card-title">Waist Trend (CM)</h2>
-      <div class="h-44 w-full"><canvas id="waistChart"></canvas></div>
+    <section class="anf-card anf-card-flush overflow-hidden" data-animate>
+      <div class="p-4 border-b border-anf-divider dark:border-white/10">
+        <h2 class="anf-card-title">Saved Entries</h2>
+      </div>
+      <div th:if="${#lists.isEmpty(measurements)}" class="p-4 text-xs text-anf-textMuted">No measurements recorded yet.</div>
+      <div th:each="m : ${measurements}" class="anf-list-item">
+        <div class="anf-list-item-content">
+          <p class="anf-list-item-title tabular-nums" th:text="${#temporals.format(m.measuredAt, 'dd MMM yyyy')}">Date</p>
+          <p class="anf-list-item-sub tabular-nums" th:text="'Waist: ' + (m.waistCm != null ? m.waistCm : '—') + ' cm • Chest: ' + (m.chestCm != null ? m.chestCm : '—') + ' cm'">Details</p>
+        </div>
+        <form th:action="@{/client/measurements/{id}/delete(id=${m.id})}" method="post">
+          <button type="submit" class="anf-btn anf-btn-outline anf-btn-xs text-anf-danger">Delete</button>
+        </form>
+      </div>
     </section>
   </main>
 
-  <div id="add-measure-modal" class="hidden opacity-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-opacity duration-200">
+  <div th:if="${windowOpen}" id="add-measure-modal" class="hidden opacity-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-opacity duration-200">
     <div data-modal-card class="anf-card w-full max-w-sm space-y-4 shadow-2xl transform transition-all duration-200 scale-95">
       <div class="flex items-center justify-between"><h3 class="anf-section-title">Monthly Measurements (CM)</h3><button type="button" onclick="AnfUI.closeModal('add-measure-modal')" class="anf-btn anf-btn-icon anf-btn-icon-sm"><i data-lucide="x"></i></button></div>
-      <form onsubmit="event.preventDefault(); AnfUI.closeModal('add-measure-modal'); AnfUI.toast('Monthly measurements saved', 'success');" class="space-y-3">
+      <form th:action="@{/client/measurements}" method="post" class="space-y-3">
         <div class="grid grid-cols-2 gap-2.5">
-          <div><label class="anf-label">Arm (cm)</label><input type="number" step="0.1" placeholder="38.5" class="anf-input tabular-nums" /></div>
-          <div><label class="anf-label">Chest (cm)</label><input type="number" step="0.1" placeholder="104.0" class="anf-input tabular-nums" /></div>
-          <div><label class="anf-label">Waist (cm)</label><input type="number" step="0.1" placeholder="81.2" class="anf-input tabular-nums" /></div>
-          <div><label class="anf-label">Hips (cm)</label><input type="number" step="0.1" placeholder="95.0" class="anf-input tabular-nums" /></div>
+          <div><label class="anf-label">Arm (cm)</label><input name="armsCm" type="number" step="0.1" placeholder="38.5" class="anf-input tabular-nums" /></div>
+          <div><label class="anf-label">Chest (cm)</label><input name="chestCm" type="number" step="0.1" placeholder="104.0" class="anf-input tabular-nums" /></div>
+          <div><label class="anf-label">Waist (cm)</label><input name="waistCm" type="number" step="0.1" placeholder="81.2" class="anf-input tabular-nums" /></div>
+          <div><label class="anf-label">Hips (cm)</label><input name="hipsCm" type="number" step="0.1" placeholder="95.0" class="anf-input tabular-nums" /></div>
         </div>
-        <div><label class="anf-label">Thighs (cm)</label><input type="number" step="0.1" placeholder="58.4" class="anf-input tabular-nums" /></div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="anf-label">Thighs (cm)</label><input name="thighsCm" type="number" step="0.1" placeholder="58.4" class="anf-input tabular-nums" /></div>
+          <div><label class="anf-label">Weight (kg)</label><input name="weightKg" type="number" step="0.1" placeholder="72.0" class="anf-input tabular-nums" /></div>
+        </div>
         <div class="anf-btn-row justify-end pt-1">
           <button type="button" onclick="AnfUI.closeModal('add-measure-modal')" class="anf-btn anf-btn-secondary">Cancel</button>
           <button type="submit" class="anf-btn anf-btn-primary">Save</button>
@@ -75,13 +91,6 @@
   </div>
 
   <nav th:replace="~{fragments/client-layout :: bottomNav('progress')}"></nav>
-  <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
   <script th:src="@{/js/ui.js}"></script>
-  <script th:src="@{/js/analytics.js}"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      AnfCharts.renderLineChart('waistChart', ['Jul', 'Aug', 'Sep', 'Oct', 'Nov'], [87.5, 85.8, 84.0, 83.3, 81.2], 'Waist (CM)', '#BA9A5E');
-    });
-  </script>
 </body>
 </html>

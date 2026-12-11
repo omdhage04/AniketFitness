@@ -57,10 +57,12 @@
         <span>Client App</span>
         <i data-lucide="arrow-up-right"></i>
       </a>
-      <a th:href="@{/login}" class="anf-btn anf-btn-sm w-full text-white/65 hover:text-white hover:bg-white/5 justify-between">
-        <span>Logout</span>
-        <i data-lucide="log-out"></i>
-      </a>
+      <form th:action="@{/logout}" method="post" class="w-full">
+        <button type="submit" class="anf-btn anf-btn-sm w-full text-white/65 hover:text-white hover:bg-white/5 justify-between">
+          <span>Logout</span>
+          <i data-lucide="log-out"></i>
+        </button>
+      </form>
     </div>
   </aside>
 
@@ -124,7 +126,9 @@
 
       <div class="pt-4 border-t border-white/10 space-y-2">
         <a th:href="@{/client/dashboard}" class="anf-btn anf-btn-sm w-full bg-anf-secondary text-white justify-between"><span>Client App</span><i data-lucide="arrow-up-right"></i></a>
-        <a th:href="@{/login}" class="anf-btn anf-btn-sm w-full text-white/65 hover:text-white justify-between"><span>Logout</span><i data-lucide="log-out"></i></a>
+        <form th:action="@{/logout}" method="post" class="w-full">
+          <button type="submit" class="anf-btn anf-btn-sm w-full text-white/65 hover:text-white justify-between"><span>Logout</span><i data-lucide="log-out"></i></button>
+        </form>
       </div>
     </aside>
   </div>

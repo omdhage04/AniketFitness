@@ -10,13 +10,15 @@
   <main class="max-w-lg mx-auto p-4 space-y-5">
     <!-- Greeting -->
     <div class="flex items-center justify-between gap-2 pt-1" data-animate>
-      <div>
-        <p class="anf-support-text tabular-nums">Sun, Nov 29 • Member #ANF1024</p>
-        <h1 class="anf-page-title mt-0.5">Good Morning, Rohan</h1>
+      <div class="flex items-center gap-2">
+        <h1 class="anf-page-title" th:text="${greeting + ', ' + userName}">Good Morning, Member</h1>
+        <span th:title="${'Membership: ' + membershipStatus}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" th:classappend="${membershipStatus == 'Active'} ? 'bg-anf-successSoft text-anf-success' : 'bg-anf-dangerSoft text-anf-danger'">
+          <span class="w-1.5 h-1.5 rounded-full" th:classappend="${membershipStatus == 'Active'} ? 'bg-anf-success' : 'bg-anf-danger'"></span>
+        </span>
       </div>
       <a th:href="@{/client/attendance}" class="anf-btn anf-btn-secondary anf-btn-sm shrink-0">
         <i data-lucide="check-circle-2" class="text-anf-success"></i>
-        <span>Confirm</span>
+        <span th:text="${attendanceStatus}">Confirm</span>
       </a>
     </div>
 
@@ -24,18 +26,24 @@
     <div class="anf-card anf-card-dark space-y-4" data-animate>
       <div class="flex items-center justify-between">
         <span class="anf-badge bg-white/10 text-anf-accent border border-anf-accent/30">Active Today</span>
-        <span class="text-xs font-medium text-white/70 tabular-nums">2/8 Exercises Done</span>
+        <span class="text-xs font-medium text-white/70 tabular-nums" th:text="${completedExercises + '/' + totalExercises + ' Exercises Done'}">0/0 Exercises Done</span>
       </div>
 
       <div>
-        <h2 class="text-xl font-bold tracking-tight text-white">Chest &amp; Triceps</h2>
+        <h2 class="text-xl font-bold tracking-tight text-white" th:text="${workoutTitle}">No Workout Scheduled</h2>
         <div class="flex items-center gap-3 mt-1.5 text-xs text-white/65 tabular-nums">
-          <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-anf-accent"></i> 45 min</span>
+          <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-anf-accent"></i> <span th:text="${durationMin + ' min'}">0 min</span></span>
           <span>•</span>
-          <span>8 Exercises</span>
+          <span th:text="${totalExercises + ' Exercises'}">0 Exercises</span>
           <span>•</span>
-          <span>7:00 AM</span>
+          <span th:text="${scheduleTime}">Today</span>
         </div>
+        <ul th:if="${!#lists.isEmpty(todayTasks)}" class="mt-3 space-y-1 text-xs text-white/80">
+          <li th:each="task : ${todayTasks}" class="flex items-center justify-between">
+            <span th:text="${task['exercise_name']}">Exercise</span>
+            <span class="text-white/55 tabular-nums" th:text="${task['target_sets'] + '×' + task['target_reps']}">3×10</span>
+          </li>
+        </ul>
       </div>
 
       <a th:href="@{/client/workout-session}" class="anf-btn anf-btn-accent anf-btn-lg w-full text-white font-bold">
@@ -55,10 +63,10 @@
         <div class="relative w-20 h-20 flex items-center justify-center shrink-0">
           <svg class="w-20 h-20" viewBox="0 0 80 80">
             <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="6.5" fill="transparent" class="text-anf-border dark:text-white/10" />
-            <circle cx="40" cy="40" r="34" stroke="#BA9A5E" stroke-width="6.5" stroke-linecap="round" fill="transparent" stroke-dasharray="213.6" stroke-dashoffset="59.8" class="progress-ring-circle" />
+            <circle cx="40" cy="40" r="34" stroke="#BA9A5E" stroke-width="6.5" stroke-linecap="round" fill="transparent" stroke-dasharray="213.6" th:attr="stroke-dashoffset=${ringDashOffset}" class="progress-ring-circle" />
           </svg>
           <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <span class="text-base font-bold tabular-nums">72%</span>
+            <span class="text-base font-bold tabular-nums" th:text="${goalPercent + '%'}">0%</span>
             <span class="text-[10px] text-anf-textMuted uppercase">Goal</span>
           </div>
         </div>
@@ -66,17 +74,17 @@
         <div class="flex-1 grid grid-cols-3 gap-2 text-center">
           <div class="rounded-xl bg-anf-bg dark:bg-anf-primary p-2.5 border border-anf-border dark:border-white/10">
             <span class="text-[10.5px] text-anf-textMuted block">Volume</span>
-            <span class="text-sm font-bold tabular-nums block mt-0.5">2,420</span>
+            <span class="text-sm font-bold tabular-nums block mt-0.5" th:text="${todayVolumeKg}">0</span>
             <span class="text-[10px] text-anf-accent font-semibold">KG</span>
           </div>
           <div class="rounded-xl bg-anf-bg dark:bg-anf-primary p-2.5 border border-anf-border dark:border-white/10">
             <span class="text-[10.5px] text-anf-textMuted block">Sets</span>
-            <span class="text-sm font-bold tabular-nums block mt-0.5">8 / 28</span>
+            <span class="text-sm font-bold tabular-nums block mt-0.5" th:text="${todaySets}">0</span>
             <span class="text-[10px] text-anf-textMuted">Logged</span>
           </div>
           <div class="rounded-xl bg-anf-bg dark:bg-anf-primary p-2.5 border border-anf-border dark:border-white/10">
             <span class="text-[10.5px] text-anf-textMuted block">Streak</span>
-            <span class="text-sm font-bold tabular-nums block mt-0.5">18d</span>
+            <span class="text-sm font-bold tabular-nums block mt-0.5" th:text="${streakDays + 'd'}">0d</span>
             <span class="text-[10px] text-anf-success font-semibold">Active</span>
           </div>
         </div>
@@ -115,8 +123,8 @@
         <div class="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-xs border border-anf-accent/50 shrink-0" style="background-color: #1C1E21; color: #CBB07A;">CA</div>
         <div class="min-w-0">
           <span class="anf-caption text-anf-accent block">Your Coach</span>
-          <h3 class="anf-card-title truncate">Coach Aniket</h3>
-          <p class="anf-support-text text-xs truncate">@fit_aniket0909</p>
+          <h3 class="anf-card-title truncate" th:text="${coachName}">Coach Aniket</h3>
+          <p class="anf-support-text text-xs truncate" th:text="${coachHandle}">@fit_aniket0909</p>
         </div>
       </div>
       <a th:href="@{/public/contact}" class="anf-btn anf-btn-secondary anf-btn-sm shrink-0">Contact</a>

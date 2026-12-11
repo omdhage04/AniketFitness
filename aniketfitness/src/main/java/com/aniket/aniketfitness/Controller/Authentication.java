@@ -16,7 +16,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,12 +33,10 @@ public class Authentication {
 
     private final UserRepository users;
     private final OtpEmailService emailService;
-    private final PasswordEncoder passwordEncoder;
 
-    public Authentication(UserRepository users, OtpEmailService emailService, PasswordEncoder passwordEncoder) {
+    public Authentication(UserRepository users, OtpEmailService emailService) {
         this.users = users;
         this.emailService = emailService;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @PostMapping("/auth/login/send-otp")
@@ -48,9 +45,13 @@ public class Authentication {
         String normalizedEmail = normalizeEmail(email);
         if (!validEmail(normalizedEmail)) return error(HttpStatus.BAD_REQUEST, "Enter a valid email address.");
 
-        // Keep the response generic so callers cannot discover registered email addresses.
-        var account = findActiveAccount(normalizedEmail);
-        if (account.isEmpty()) return ok("If that email is registered, a verification code has been sent.");
+        var account = users.findByEmailIgnoreCase(normalizedEmail);
+        if (account.isEmpty()) {
+            return error(HttpStatus.NOT_FOUND, "No account found with this email. Please sign up first.", "/register");
+        }
+        if (!Boolean.TRUE.equals(account.get().getIsActive())) {
+            return error(HttpStatus.FORBIDDEN, "This account is inactive. Please contact support.");
+        }
         return issueOtp(request.getSession(true), normalizedEmail, "LOGIN", null);
     }
 
@@ -71,19 +72,19 @@ public class Authentication {
     @ResponseBody
     public ResponseEntity<Map<String, String>> sendSignupOtp(
         @RequestParam String displayName, @RequestParam String email,
-        @RequestParam String password, HttpServletRequest request
+        @RequestParam Integer age, HttpServletRequest request
     ) {
         String normalizedEmail = normalizeEmail(email);
         String name = displayName == null ? "" : displayName.trim();
         if (name.length() < 2 || name.length() > 120) return error(HttpStatus.BAD_REQUEST, "Enter your full name.");
         if (!validEmail(normalizedEmail)) return error(HttpStatus.BAD_REQUEST, "Enter a valid email address.");
-        if (password == null || password.length() < 8 || password.length() > 72) {
-            return error(HttpStatus.BAD_REQUEST, "Password must be between 8 and 72 characters.");
+        if (age == null || age < 10 || age > 120) {
+            return error(HttpStatus.BAD_REQUEST, "Enter a valid age between 10 and 120.");
         }
         if (users.existsByEmailIgnoreCase(normalizedEmail)) {
             return error(HttpStatus.CONFLICT, "An account already uses this email. Please sign in.");
         }
-        PendingSignup signup = new PendingSignup(normalizedEmail, name, passwordEncoder.encode(password));
+        PendingSignup signup = new PendingSignup(normalizedEmail, name, age);
         return issueOtp(request.getSession(true), normalizedEmail, "SIGNUP", signup);
     }
 
@@ -107,7 +108,7 @@ public class Authentication {
             User user = new User();
             user.setEmail(signup.email());
             user.setFullName(signup.displayName());
-            user.setPasswordHash(signup.passwordHash());
+            user.setAge(signup.age());
             user.setRole(User.Role.CLIENT);
             user.setIsActive(true);
             user = users.save(user);
@@ -166,6 +167,7 @@ public class Authentication {
         HttpSession session = request.getSession(true);
         request.changeSessionId(); // mitigate session fixation after successful verification
         session = request.getSession(false);
+        session.setMaxInactiveInterval(-1);
         session.removeAttribute(CHALLENGE_KEY);
         session.removeAttribute(SEND_TIME_KEY);
         session.setAttribute("AUTH_USER_ID", user.getId().toString());
@@ -188,10 +190,13 @@ public class Authentication {
         return ResponseEntity.ok(Map.of("message", message, "redirect", redirect));
     }
     private static ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("message", message, "redirect", ""));
+        return error(status, message, "");
+    }
+    private static ResponseEntity<Map<String, String>> error(HttpStatus status, String message, String redirect) {
+        return ResponseEntity.status(status).body(Map.of("message", message, "redirect", redirect));
     }
 
-    private record PendingSignup(String email, String displayName, String passwordHash) { }
+    private record PendingSignup(String email, String displayName, Integer age) { }
     private record OtpChallenge(String email, String purpose, String codeHash, Instant expiresAt, int attempts, PendingSignup signup) {
         OtpChallenge withAttempts(int count) { return new OtpChallenge(email, purpose, codeHash, expiresAt, count, signup); }
     }

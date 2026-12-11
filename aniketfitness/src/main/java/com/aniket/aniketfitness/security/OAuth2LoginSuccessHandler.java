@@ -10,13 +10,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.UUID;
 
 /**
  * Handles successful Google OAuth2 logins by provisioning or loading the user
@@ -27,11 +25,9 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
     private static final Logger log = LoggerFactory.getLogger(OAuth2LoginSuccessHandler.class);
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
 
-    public OAuth2LoginSuccessHandler(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public OAuth2LoginSuccessHandler(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -54,7 +50,6 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
                     created.setFullName((name != null && !name.isBlank()) ? name : email.split("@")[0]);
                     created.setRole(User.Role.CLIENT);
                     created.setIsActive(true);
-                    created.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
                     return userRepository.save(created);
                 });
             } catch (DataAccessException ex) {
@@ -68,6 +63,7 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         }
 
         HttpSession session = request.getSession(true);
+        session.setMaxInactiveInterval(-1);
         session.setAttribute("loggedInUserEmail", user.getEmail());
         session.setAttribute("loggedInUserName", user.getFullName());
         session.setAttribute("loggedInUserRole", user.getRole().name());

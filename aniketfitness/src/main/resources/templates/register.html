@@ -22,6 +22,8 @@
         <p id="register-subtitle" class="anf-support-text">Enter your details. We’ll verify your email before creating the account.</p>
       </div>
 
+      <div id="register-alert" class="hidden" role="alert"></div>
+
       <form id="signup-send-form" th:action="@{/auth/signup/send-otp}" method="post" class="space-y-3.5">
         <div class="anf-form-group">
           <label for="reg-name" class="anf-label">Full Name</label>
@@ -32,8 +34,8 @@
           <input id="reg-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" class="anf-input" />
         </div>
         <div class="anf-form-group">
-          <label for="reg-password" class="anf-label">Create Password</label>
-          <input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="At least 8 characters" class="anf-input" />
+          <label for="reg-age" class="anf-label">Age</label>
+          <input id="reg-age" name="age" type="number" min="10" max="120" required placeholder="e.g. 24" class="anf-input" />
         </div>
         <button id="signup-send-button" type="submit" class="anf-btn anf-btn-accent anf-btn-lg w-full justify-center font-semibold"><span>Send email code</span><i data-lucide="arrow-right"></i></button>
       </form>
@@ -63,42 +65,16 @@
   <script>
     const signupSendForm = document.getElementById('signup-send-form');
     const signupVerifyForm = document.getElementById('signup-verify-form');
-    let signupResendTimer;
-
-    async function submitSignupForm(form) {
-      const response = await fetch(form.action, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json'},
-        body: new URLSearchParams(new FormData(form)),
-        credentials: 'same-origin'
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Request failed. Please try again.');
-      return data;
-    }
-
-    function startSignupCooldown() {
-      const button = document.getElementById('signup-resend-button');
-      let seconds = 30;
-      button.disabled = true;
-      button.textContent = `Resend code (${seconds}s)`;
-      clearInterval(signupResendTimer);
-      signupResendTimer = setInterval(() => {
-        seconds -= 1;
-        if (seconds <= 0) {
-          clearInterval(signupResendTimer);
-          button.disabled = false;
-          button.textContent = 'Resend code';
-        } else button.textContent = `Resend code (${seconds}s)`;
-      }, 1000);
-    }
+    const signupResendBtn = document.getElementById('signup-resend-button');
+    const alertId = 'register-alert';
 
     signupSendForm.addEventListener('submit', async event => {
       event.preventDefault();
       const button = document.getElementById('signup-send-button');
       button.disabled = true;
+      AnfUI.hideInlineAlert(alertId);
       try {
-        const result = await submitSignupForm(signupSendForm);
+        const result = await AnfUI.submitAuthForm(signupSendForm);
         const email = document.getElementById('reg-email').value.trim();
         document.getElementById('signup-verify-email').value = email;
         document.getElementById('signup-email-display').textContent = email;
@@ -106,30 +82,46 @@
         signupVerifyForm.classList.remove('hidden');
         document.getElementById('register-subtitle').textContent = 'Enter the code from your email. Your account will be created after verification.';
         document.getElementById('signup-otp').focus();
-        AnfUI.toast(result.message, 'success');
-        startSignupCooldown();
-      } catch (error) { AnfUI.toast(error.message, 'error'); }
-      finally { button.disabled = false; }
+        AnfUI.showInlineAlert(alertId, result.message, 'success');
+        AnfUI.startCooldown(signupResendBtn, 30);
+      } catch (error) {
+        AnfUI.showInlineAlert(alertId, error.message, 'error');
+      } finally {
+        button.disabled = false;
+      }
     });
 
     signupVerifyForm.addEventListener('submit', async event => {
       event.preventDefault();
       const button = document.getElementById('signup-verify-button');
       button.disabled = true;
+      AnfUI.hideInlineAlert(alertId);
       try {
-        const result = await submitSignupForm(signupVerifyForm);
-        AnfUI.toast(result.message, 'success');
+        const result = await AnfUI.submitAuthForm(signupVerifyForm);
+        AnfUI.showInlineAlert(alertId, result.message, 'success');
         window.location.assign(result.redirect || '/client/dashboard');
-      } catch (error) { AnfUI.toast(error.message, 'error'); }
-      finally { button.disabled = false; }
+      } catch (error) {
+        AnfUI.showInlineAlert(alertId, error.message, 'error');
+        button.disabled = false;
+      }
     });
 
     document.getElementById('signup-change-details').addEventListener('click', () => {
       signupVerifyForm.classList.add('hidden');
       signupSendForm.classList.remove('hidden');
+      AnfUI.hideInlineAlert(alertId);
       document.getElementById('register-subtitle').textContent = 'Enter your details. We’ll verify your email before creating the account.';
     });
-    document.getElementById('signup-resend-button').addEventListener('click', () => signupSendForm.requestSubmit());
+    signupResendBtn.addEventListener('click', () => signupSendForm.requestSubmit());
+
+    (function initSignupNotice() {
+      const params = new URLSearchParams(location.search);
+      const email = params.get('email');
+      if (email) document.getElementById('reg-email').value = email;
+      if (params.get('notice') === 'signup') {
+        AnfUI.showInlineAlert(alertId, 'No account found with this email. Please sign up below.', 'info');
+      }
+    })();
   </script>
 </body>
 </html>

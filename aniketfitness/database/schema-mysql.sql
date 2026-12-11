@@ -1,8 +1,7 @@
 -- AniketFitness schema for MySQL 8.0.16+ (CHECK constraints enforced).
 -- Run in MySQL Workbench after selecting/creating the target database.
 -- UUID columns are BINARY(16): bind UUID_TO_BIN(uuidString, 1) and read via BIN_TO_UUID(id, 1).
--- Generate UUIDs in the application. Store Spring Security's complete BCrypt/Argon2
--- encoded password in password_hash; never store or log plaintext passwords.
+-- Generate UUIDs in the application. Authentication uses Email OTP and Google OAuth2 (no passwords).
 -- Store timestamps in UTC; set the connection/session time_zone to '+00:00'.
 
 SET NAMES utf8mb4;
@@ -12,7 +11,7 @@ CREATE TABLE app_user (
     id              BINARY(16) NOT NULL,
     email           VARCHAR(254) NULL,
     phone_e164      VARCHAR(16) NULL,
-    password_hash   VARCHAR(255) NOT NULL,
+    age             INT NULL,
     role            ENUM('TRAINER','CLIENT','ADMIN') NOT NULL,
     status          ENUM('PENDING','ACTIVE','SUSPENDED','DELETED') NOT NULL DEFAULT 'PENDING',
     display_name    VARCHAR(120) NOT NULL,
@@ -30,7 +29,8 @@ CREATE TABLE app_user (
     KEY ix_user_role_status (role, status, deleted_at, created_at),
     CONSTRAINT ck_user_email_or_phone CHECK (email IS NOT NULL OR phone_e164 IS NOT NULL),
     CONSTRAINT ck_user_email_format CHECK (email IS NULL OR LOCATE('@', email) > 1),
-    CONSTRAINT ck_user_phone_format CHECK (phone_e164 IS NULL OR phone_e164 REGEXP '^\\+[1-9][0-9]{7,14}$')
+    CONSTRAINT ck_user_phone_format CHECK (phone_e164 IS NULL OR phone_e164 REGEXP '^\\+[1-9][0-9]{7,14}$'),
+    CONSTRAINT ck_user_age CHECK (age IS NULL OR age BETWEEN 10 AND 120)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE trainer_client (
@@ -250,19 +250,6 @@ CREATE TABLE app_notification (
     CONSTRAINT fk_notification_user FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE password_reset_token (
-    id              BINARY(16) NOT NULL,
-    user_id         BINARY(16) NOT NULL,
-    token_hash      BINARY(32) NOT NULL,
-    expires_at      DATETIME(6) NOT NULL,
-    consumed_at     DATETIME(6) NULL,
-    created_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_password_reset_token_hash (token_hash),
-    KEY ix_password_reset_user (user_id, expires_at),
-    CONSTRAINT fk_reset_user FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
 CREATE OR REPLACE VIEW client_dashboard_summary AS
 SELECT u.id AS client_id,
        (SELECT COUNT(*) FROM workout_session ws WHERE ws.client_id = u.id AND ws.completed_at IS NOT NULL) AS completed_workouts,
@@ -278,3 +265,28 @@ WHERE u.role = 'CLIENT' AND u.deleted_at IS NULL;
 -- * Fetch each page with one JOIN/projection to avoid ORM N+1 queries.
 -- * Cache the mostly static exercise catalog; invalidate user-specific cached data on writes.
 -- * Store uploads in private object storage and persist object_key; issue short-lived signed URLs.
+
+-- ----------------------------------------------------------------------------
+-- Deployment Cleanup & Schema Migration (idempotent for MySQL 8.0+)
+-- Removes legacy password/OTP tables & columns and ensures `age` exists.
+-- ----------------------------------------------------------------------------
+DROP TABLE IF EXISTS password_reset_token;
+DROP TABLE IF EXISTS otp_verifications;
+
+SET @has_pwd_col := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_user' AND COLUMN_NAME = 'password_hash'
+);
+SET @sql_drop_pwd := IF(@has_pwd_col > 0, 'ALTER TABLE app_user DROP COLUMN password_hash', 'SELECT 1');
+PREPARE stmt_drop_pwd FROM @sql_drop_pwd;
+EXECUTE stmt_drop_pwd;
+DEALLOCATE PREPARE stmt_drop_pwd;
+
+SET @has_age_col := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_user' AND COLUMN_NAME = 'age'
+);
+SET @sql_add_age := IF(@has_age_col = 0, 'ALTER TABLE app_user ADD COLUMN age INT NULL', 'SELECT 1');
+PREPARE stmt_add_age FROM @sql_add_age;
+EXECUTE stmt_add_age;
+DEALLOCATE PREPARE stmt_add_age;
