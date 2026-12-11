@@ -1,6 +1,8 @@
 package com.aniket.aniketfitness.Controller;
 
+import com.aniket.aniketfitness.model.Membership;
 import com.aniket.aniketfitness.model.User;
+import com.aniket.aniketfitness.repository.MembershipRepository;
 import com.aniket.aniketfitness.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -10,6 +12,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -25,13 +28,16 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class DashboardController {
     private static final DateTimeFormatter DATE_HEADER = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH);
+    private static final DateTimeFormatter FULL_DATE = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
     private static final double RING_CIRCUMFERENCE = 213.6;
 
     private final UserRepository users;
+    private final MembershipRepository memberships;
     private final JdbcTemplate jdbc;
 
-    public DashboardController(UserRepository users, JdbcTemplate jdbc) {
+    public DashboardController(UserRepository users, MembershipRepository memberships, JdbcTemplate jdbc) {
         this.users = users;
+        this.memberships = memberships;
         this.jdbc = jdbc;
     }
 
@@ -62,11 +68,56 @@ public class DashboardController {
         model.addAttribute("userName", firstName(user.getFullName()));
         model.addAttribute("fullName", user.getFullName());
         model.addAttribute("memberCode", "#ANF" + user.getId().toString().substring(0, 4).toUpperCase(Locale.ROOT));
-        model.addAttribute("membershipStatus", Boolean.TRUE.equals(user.getIsActive()) ? "Active" : "Inactive");
+        boolean activePlan = isMembershipActive(userId, today);
+        model.addAttribute("membershipStatus", activePlan ? "Active" : "Inactive");
 
         populateWorkoutAndProgress(uidBytes, model);
         populateCoach(uidBytes, model);
         return "client/dashboard";
+    }
+
+    @GetMapping("/client/profile")
+    public String clientProfile(HttpServletRequest request, Model model) {
+        UUID userId = sessionUserId(request);
+        if (userId == null) return "redirect:/login?error=auth";
+
+        User user = users.findById(userId).orElse(null);
+        if (user == null) return "redirect:/login?error=auth";
+
+        ZoneId zone = resolveZone(user.getTimezone());
+        LocalDate today = LocalDate.now(zone);
+        HttpSession session = request.getSession(false);
+        Object pic = session == null ? null : session.getAttribute("loggedInUserPicture");
+
+        model.addAttribute("user", user);
+        model.addAttribute("avatarUrl", pic instanceof String s && !s.isBlank() ? s : null);
+        model.addAttribute("memberCode", "ANF" + user.getId().toString().substring(0, 4).toUpperCase(Locale.ROOT));
+
+        Membership membership = memberships.findTopByClientIdOrderByEndDateDesc(userId).orElse(null);
+        boolean active = membership != null
+            && membership.getStatus() == Membership.Status.ACTIVE
+            && !membership.getEndDate().isBefore(today);
+
+        model.addAttribute("membershipActive", active);
+        if (active) {
+            long daysLeft = ChronoUnit.DAYS.between(today, membership.getEndDate());
+            model.addAttribute("membershipPlan", membership.getPlanName());
+            model.addAttribute("membershipBadge", daysLeft + " days left");
+            model.addAttribute("lastPaidLabel", membership.getLastPaidAt() != null ? FULL_DATE.format(membership.getLastPaidAt()) : "—");
+            model.addAttribute("validUntilLabel", "Active until " + FULL_DATE.format(membership.getEndDate()));
+        } else {
+            model.addAttribute("membershipPlan", "Membership Deactivated");
+            model.addAttribute("membershipBadge", "Inactive");
+            model.addAttribute("lastPaidLabel", membership != null && membership.getLastPaidAt() != null ? FULL_DATE.format(membership.getLastPaidAt()) : "No active payment");
+            model.addAttribute("validUntilLabel", "No active plan — activate below to continue");
+        }
+        return "client/profile";
+    }
+
+    private boolean isMembershipActive(UUID userId, LocalDate today) {
+        return memberships.findTopByClientIdOrderByEndDateDesc(userId)
+            .filter(m -> m.getStatus() == Membership.Status.ACTIVE && !m.getEndDate().isBefore(today))
+            .isPresent();
     }
 
     private void populateWorkoutAndProgress(byte[] uidBytes, Model model) {

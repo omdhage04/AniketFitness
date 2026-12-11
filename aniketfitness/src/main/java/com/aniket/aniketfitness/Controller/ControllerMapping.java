@@ -19,7 +19,6 @@ public class ControllerMapping {
         "/client/attendance",
         "/client/exercise-performance",
         "/client/notifications",
-        "/client/profile",
         "/client/shared-videos",
         "/client/workout-history",
         "/client/workout-schedule",

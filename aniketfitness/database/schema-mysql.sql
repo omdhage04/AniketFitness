@@ -250,6 +250,20 @@ CREATE TABLE app_notification (
     CONSTRAINT fk_notification_user FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE IF NOT EXISTS client_membership (
+    id              BINARY(16) NOT NULL,
+    client_id       BINARY(16) NOT NULL,
+    plan_name       VARCHAR(80) NOT NULL DEFAULT 'Monthly Membership',
+    start_date      DATE NOT NULL,
+    end_date        DATE NOT NULL,
+    last_paid_at    DATE NULL,
+    status          ENUM('ACTIVE','INACTIVE','EXPIRED') NOT NULL DEFAULT 'INACTIVE',
+    created_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY ix_membership_client (client_id, end_date, status),
+    CONSTRAINT fk_membership_client FOREIGN KEY (client_id) REFERENCES app_user(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE OR REPLACE VIEW client_dashboard_summary AS
 SELECT u.id AS client_id,
        (SELECT COUNT(*) FROM workout_session ws WHERE ws.client_id = u.id AND ws.completed_at IS NOT NULL) AS completed_workouts,
