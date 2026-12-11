@@ -29,11 +29,11 @@
 
     <div class="anf-card anf-card-compact flex items-center justify-between" data-animate>
       <div>
-        <span class="anf-caption text-anf-accent">November 2026</span>
-        <h2 class="text-xl font-bold tabular-nums mt-0.5">18 / 22 Days</h2>
-        <p class="anf-support-text">Consistent monthly attendance</p>
+        <span class="anf-caption text-anf-accent" th:text="${monthLabel}">Current Month</span>
+        <h2 class="text-xl font-bold tabular-nums mt-0.5" th:text="${attendedDays + ' / ' + daysInMonth + ' Days'}">0 / 30 Days</h2>
+        <p class="anf-support-text" th:text="${attendedToday ? 'Today’s workout counted as attended' : 'Complete a workout today to mark attendance'}">Attendance from daily workouts</p>
       </div>
-      <div class="w-12 h-12 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10 flex items-center justify-center font-bold text-base tabular-nums">82%</div>
+      <div class="w-12 h-12 rounded-xl bg-anf-bg dark:bg-anf-primary border border-anf-border dark:border-white/10 flex items-center justify-center font-bold text-base tabular-nums" th:text="${attendancePct + '%'}">0%</div>
     </div>
   </main>
 

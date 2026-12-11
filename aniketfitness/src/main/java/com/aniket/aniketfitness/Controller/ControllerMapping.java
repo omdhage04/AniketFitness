@@ -17,7 +17,6 @@ public class ControllerMapping {
         "/public/about",
         "/public/contact",
         "/public/fitness-mindset",
-        "/client/attendance",
         "/client/exercise-performance",
         "/client/notifications",
         "/client/workout-history",

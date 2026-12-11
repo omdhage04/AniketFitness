@@ -9,7 +9,10 @@
   top: 0;
   bottom: 0;
   width: var(--anf-sidebar-w);
-  background-color: var(--anf-primary);
+  background: rgba(18, 19, 22, 0.88);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
   color: var(--anf-text-inverse);
   display: flex;
   flex-direction: column;

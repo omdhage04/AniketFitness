@@ -24,12 +24,14 @@
   justify-content: space-between;
   padding: 0 16px;
   z-index: 30;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  background-color: rgba(252, 251, 248, 0.94);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  background-color: rgba(252, 251, 248, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.6);
 }
 html.dark .anf-client-header {
-  background-color: rgba(17, 18, 20, 0.92);
+  background-color: rgba(17, 18, 20, 0.74);
+  border-bottom-color: rgba(255, 255, 255, 0.09);
 }
 .anf-client-header-title {
   font-size: 17px;
@@ -68,12 +70,16 @@ html.dark .anf-client-header {
   align-items: center;
   justify-content: space-around;
   z-index: 40;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  background-color: rgba(252, 251, 248, 0.96);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  background-color: rgba(252, 251, 248, 0.74);
+  border-top: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 -8px 28px rgba(28, 30, 33, 0.06);
 }
 html.dark .anf-bottomnav {
-  background-color: rgba(17, 18, 20, 0.94);
+  background-color: rgba(17, 18, 20, 0.76);
+  border-top-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.35);
 }
 
 .anf-bottomnav-item {
