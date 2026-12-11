@@ -230,7 +230,6 @@ public class ClientProgressController {
         UUID uid = DashboardController.sessionUserId(request);
         if (uid == null) return "redirect:/login?error=auth";
         model.addAttribute("reports", assets.findByClientIdAndAssetTypeOrderByCreatedAtDesc(uid, ClientAsset.AssetType.HEALTH_REPORT));
-        addWindowAttrs(LocalDate.now(IST), model);
         return "client/health-reports";
     }
 
@@ -238,16 +237,14 @@ public class ClientProgressController {
     public String uploadReport(
         HttpServletRequest request,
         @RequestParam("file") MultipartFile file,
+        @RequestParam(required = false) String reportNote,
         RedirectAttributes ra
     ) {
         UUID uid = DashboardController.sessionUserId(request);
         if (uid == null) return "redirect:/login?error=auth";
         LocalDate today = LocalDate.now(IST);
-        if (!windowService.isWindowOpen(today)) {
-            ra.addFlashAttribute("errorMsg", "Health reports are locked. Open only from 30th to 5th of each month.");
-            return "redirect:/client/health-reports";
-        }
-        return storeAsset(uid, file, ClientAsset.AssetType.HEALTH_REPORT, "Health Report", today, ra, "/client/health-reports");
+        String note = (reportNote != null && !reportNote.isBlank()) ? reportNote.trim() : "Health Report";
+        return storeAsset(uid, file, ClientAsset.AssetType.HEALTH_REPORT, note, today, ra, "/client/health-reports");
     }
 
     @PostMapping("/client/health-reports/{id}/delete")

@@ -4,23 +4,33 @@
 <body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
 
   <link rel="stylesheet" th:href="@{/css/client.css}" />
-  <header th:replace="~{fragments/client-layout :: header('Health Reports', '/client/my-progress')}"></header>
+  <header th:replace="~{fragments/client-layout :: header('Health Reports', '/client/profile')}"></header>
 
   <main class="max-w-lg mx-auto p-4 space-y-4">
     <div th:if="${successMsg}" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 text-xs font-medium" th:text="${successMsg}"></div>
     <div th:if="${errorMsg}" class="rounded-xl border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300 px-3.5 py-2.5 text-xs font-medium" th:text="${errorMsg}"></div>
 
-    <div th:unless="${windowOpen}" class="rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 px-3.5 py-2.5 text-xs font-medium">
-      Health report uploads are locked. Open only from 30th to 5th of each month (next window: <strong th:text="${nextOpenDate}">30th</strong>).
-    </div>
-
-    <form th:if="${windowOpen}" th:action="@{/client/health-reports}" method="post" enctype="multipart/form-data" class="anf-card text-center space-y-3" data-animate>
-      <div class="w-11 h-11 rounded-xl bg-anf-accentSoft text-anf-accent flex items-center justify-center mx-auto">
-        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+    <form th:action="@{/client/health-reports}" method="post" enctype="multipart/form-data" class="anf-card space-y-3.5" data-animate>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-anf-accentSoft text-anf-accent flex items-center justify-center shrink-0">
+          <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="anf-card-title">Upload Health Report</h1>
+          <p class="anf-support-text text-xs">Any report, PDF, or image • Upload anytime</p>
+        </div>
       </div>
-      <h1 class="anf-card-title">Upload Health Report</h1>
-      <p class="anf-support-text">Supported: PDF, JPG, JPEG, PNG • Open 30th–5th</p>
-      <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" required class="anf-input" />
+
+      <div class="anf-form-group">
+        <label for="report-note" class="anf-label">Report Title / Note</label>
+        <input id="report-note" name="reportNote" type="text" maxlength="300" placeholder="e.g. Blood Panel, Lipid Profile, Doctor Note..." class="anf-input" />
+      </div>
+
+      <div class="anf-form-group">
+        <label for="report-file" class="anf-label">Choose File</label>
+        <input id="report-file" name="file" type="file" required class="anf-input py-2" />
+      </div>
+
       <button type="submit" class="anf-btn anf-btn-primary anf-btn-sm w-full justify-center">Upload Report</button>
     </form>
 
@@ -32,8 +42,8 @@
       <div th:each="r : ${reports}" class="anf-list-item">
         <div class="anf-list-item-icon"><i data-lucide="file-text"></i></div>
         <div class="anf-list-item-content">
-          <p class="anf-list-item-title truncate" th:text="${r.originalName}">Report</p>
-          <p class="anf-list-item-sub" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy')}">Date</p>
+          <p class="anf-list-item-title truncate" th:text="${r.description != null and !#strings.isEmpty(r.description) ? r.description : r.originalName}">Report</p>
+          <p class="anf-list-item-sub truncate" th:text="${r.originalName + ' • ' + #temporals.format(r.createdAt, 'dd MMM yyyy')}">Date</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <a th:href="@{/client/assets/{id}/download(id=${r.id})}" target="_blank" class="anf-btn anf-btn-secondary anf-btn-xs">View</a>

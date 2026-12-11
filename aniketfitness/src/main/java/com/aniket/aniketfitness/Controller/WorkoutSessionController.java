@@ -16,9 +16,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** Serves today's assigned workout for the session user and handles one-shot batch submission. */
 @Controller
@@ -27,6 +30,60 @@ public class WorkoutSessionController {
 
     public WorkoutSessionController(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @GetMapping("/client/workout-schedule")
+    public String viewWeeklySchedule(HttpServletRequest request, Model model) {
+        UUID uid = DashboardController.sessionUserId(request);
+        if (uid == null) return "redirect:/login?error=auth";
+
+        List<Map<String, Object>> schedules = Collections.emptyList();
+        try {
+            schedules = jdbc.queryForList(
+                "SELECT BIN_TO_UUID(ws.id) AS schedule_id, " +
+                "COALESCE(wp.title, 'Assigned Workout') AS plan_title, " +
+                "DATE_FORMAT(ws.scheduled_at, '%a, %b %e') AS date_label, " +
+                "TRIM(DATE_FORMAT(ws.scheduled_at, '%l:%i %p')) AS time_label, " +
+                "COALESCE(ws.duration_min, 45) AS duration_min, " +
+                "ws.status, COALESCE(ws.client_note, '') AS client_note, " +
+                "(DATE(ws.scheduled_at) = CURDATE()) AS is_today, " +
+                "(DATE(ws.scheduled_at) > CURDATE()) AS is_future " +
+                "FROM workout_schedule ws LEFT JOIN workout_plan wp ON wp.id = ws.plan_id " +
+                "WHERE ws.client_id = ? AND YEARWEEK(ws.scheduled_at, 1) = YEARWEEK(CURDATE(), 1) " +
+                "ORDER BY ws.scheduled_at",
+                toBytes(uid)
+            );
+        } catch (DataAccessException ignored) { }
+
+        model.addAttribute("schedules", schedules);
+        return "client/workout-schedule";
+    }
+
+    @PostMapping("/client/workout-schedule/{id}/update")
+    public String updateScheduleStatus(
+        @PathVariable String id,
+        @RequestParam String status,
+        @RequestParam(required = false) String clientNote,
+        HttpServletRequest request,
+        RedirectAttributes ra
+    ) {
+        UUID uid = DashboardController.sessionUserId(request);
+        if (uid == null) return "redirect:/login?error=auth";
+        byte[] scheduleBytes = parseUuidBytes(id);
+        String safeStatus = ("CONFIRMED".equals(status) || "UNAVAILABLE".equals(status)) ? status : "CONFIRMED";
+        String note = clientNote == null ? "" : clientNote.trim();
+        if (scheduleBytes != null) {
+            try {
+                jdbc.update(
+                    "UPDATE workout_schedule SET status = ?, client_note = ? WHERE id = ? AND client_id = ?",
+                    safeStatus, note, scheduleBytes, toBytes(uid)
+                );
+                ra.addFlashAttribute("successMsg", "Schedule updated.");
+            } catch (DataAccessException ex) {
+                ra.addFlashAttribute("errorMsg", "Could not update schedule.");
+            }
+        }
+        return "redirect:/client/workout-schedule";
     }
 
     @GetMapping("/client/workout-session")

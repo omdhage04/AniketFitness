@@ -4,50 +4,47 @@
 <body class="min-h-screen pb-24 bg-anf-bg dark:bg-anf-primary">
 
   <link rel="stylesheet" th:href="@{/css/client.css}" />
-  <div th:replace="~{fragments/ui-components :: toast}"></div>
   <header th:replace="~{fragments/client-layout :: header('Weekly Schedule', '/client/dashboard')}"></header>
 
   <main class="max-w-lg mx-auto p-4 space-y-4">
     <div class="anf-card anf-card-dark space-y-1.5" data-animate>
-      <span class="anf-caption text-anf-accent">Date-Wise Unlocking</span>
-      <h1 class="text-lg font-bold text-white">This Week's Plan</h1>
-      <p class="text-xs text-white/70">Future workouts are visible for planning and unlock automatically on their scheduled date.</p>
+      <span class="anf-caption text-anf-accent">Weekly Plan</span>
+      <h1 class="text-lg font-bold text-white">This Week’s Schedule</h1>
+      <p class="text-xs text-white/70">Workouts assigned by your trainer appear here automatically.</p>
     </div>
 
-    <a th:href="@{/client/workout-session}" class="anf-card anf-card-compact anf-card-interactive anf-card-accent block no-underline" data-animate>
-      <div class="flex items-center justify-between">
-        <span class="anf-badge anf-badge-gold">Today • Active</span>
-        <span class="anf-btn anf-btn-primary anf-btn-xs">Start</span>
-      </div>
-      <h2 class="anf-card-title mt-2.5">Chest &amp; Triceps Hypertrophy</h2>
-      <p class="anf-support-text mt-0.5 tabular-nums">8 Exercises • 45 Min • 7:00 AM</p>
-    </a>
+    <div th:if="${successMsg}" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 text-xs font-medium" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="rounded-xl border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300 px-3.5 py-2.5 text-xs font-medium" th:text="${errorMsg}"></div>
 
-    <div onclick="AnfUI.toast('Locked until Monday, Nov 30 (Server Date Controlled)', 'warning')" class="anf-workout-locked anf-card anf-card-compact cursor-pointer opacity-80" data-animate>
-      <div class="flex items-center justify-between">
-        <span class="anf-badge anf-badge-neutral">Mon, Nov 30 • Scheduled</span>
-        <span class="inline-flex items-center gap-1 text-xs font-semibold text-anf-textMuted"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Locked</span>
-      </div>
-      <h2 class="anf-card-title mt-2.5">Back &amp; Biceps</h2>
-      <p class="anf-support-text mt-0.5 tabular-nums">7 Exercises • 50 Min • 7:00 AM</p>
+    <div th:if="${schedules == null or #lists.isEmpty(schedules)}" class="anf-card text-center py-8 space-y-2" data-animate>
+      <i data-lucide="calendar-off" class="w-9 h-9 mx-auto text-anf-textMuted"></i>
+      <p class="anf-card-title">No weekly schedule assigned</p>
+      <p class="anf-support-text text-xs">Your trainer or admin hasn’t scheduled any workouts for you this week yet.</p>
     </div>
 
-    <div onclick="AnfUI.toast('Locked until Tuesday, Dec 1 (Server Date Controlled)', 'warning')" class="anf-workout-locked anf-card anf-card-compact cursor-pointer opacity-80" data-animate>
-      <div class="flex items-center justify-between">
-        <span class="anf-badge anf-badge-neutral">Tue, Dec 1 • Scheduled</span>
-        <span class="inline-flex items-center gap-1 text-xs font-semibold text-anf-textMuted"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Locked</span>
-      </div>
-      <h2 class="anf-card-title mt-2.5">Legs &amp; Core</h2>
-      <p class="anf-support-text mt-0.5 tabular-nums">8 Exercises • 55 Min • 7:00 AM</p>
-    </div>
+    <div th:each="s : ${schedules}" class="anf-card anf-card-compact space-y-3"
+         th:classappend="${s['is_today'] == 1 or s['is_today'] == true} ? 'anf-card-accent' : (${s['is_future'] == 1 or s['is_future'] == true} ? 'opacity-85' : '')" data-animate>
+      <div class="flex items-center justify-between gap-2">
+        <span class="anf-badge"
+              th:classappend="${s['is_today'] == 1 or s['is_today'] == true} ? 'anf-badge-gold' : 'anf-badge-neutral'"
+              th:text="${(s['is_today'] == 1 or s['is_today'] == true ? 'Today • ' : s['date_label'] + ' • ') + s['status']}">Scheduled</span>
 
-    <div onclick="AnfUI.toast('Locked until Wednesday, Dec 2 (Server Date Controlled)', 'warning')" class="anf-workout-locked anf-card anf-card-compact cursor-pointer opacity-80" data-animate>
-      <div class="flex items-center justify-between">
-        <span class="anf-badge anf-badge-neutral">Wed, Dec 2 • Scheduled</span>
-        <span class="inline-flex items-center gap-1 text-xs font-semibold text-anf-textMuted"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Locked</span>
+        <a th:if="${s['is_today'] == 1 or s['is_today'] == true}" th:href="@{/client/workout-session}" class="anf-btn anf-btn-primary anf-btn-xs no-underline">Start</a>
+        <span th:if="${s['is_future'] == 1 or s['is_future'] == true}" class="inline-flex items-center gap-1 text-xs font-semibold text-anf-textMuted">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Upcoming
+        </span>
       </div>
-      <h2 class="anf-card-title mt-2.5">Shoulder &amp; Abs</h2>
-      <p class="anf-support-text mt-0.5 tabular-nums">6 Exercises • 40 Min • 7:00 AM</p>
+
+      <div>
+        <h2 class="anf-card-title" th:text="${s['plan_title']}">Workout Plan</h2>
+        <p class="anf-support-text mt-0.5 tabular-nums" th:text="${s['duration_min'] + ' Min • ' + s['time_label']}">45 Min</p>
+      </div>
+
+      <form th:action="@{/client/workout-schedule/{id}/update(id=${s['schedule_id']})}" method="post" class="flex items-center gap-2 pt-2 border-t border-anf-divider dark:border-white/10">
+        <input type="text" name="clientNote" th:value="${s['client_note']}" placeholder="Add a note for trainer..." class="anf-input h-9 text-xs flex-1" />
+        <button type="submit" name="status" value="CONFIRMED" class="anf-btn anf-btn-secondary anf-btn-xs shrink-0">Confirm</button>
+        <button type="submit" name="status" value="UNAVAILABLE" class="anf-btn anf-btn-outline anf-btn-xs shrink-0">Skip</button>
+      </form>
     </div>
   </main>
 
