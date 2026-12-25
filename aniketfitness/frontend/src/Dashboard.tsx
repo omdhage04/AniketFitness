@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import BrandLogo from "./BrandLogo";
 import Icon from "./components/Icon";
+import {
+  clearAllOfflineData,
+  enqueueMutation,
+  flushOfflineQueue,
+  isNetworkError,
+  loadSnapshot,
+  onOfflineQueueChange,
+  saveSnapshot,
+  SNAPSHOT_KEYS,
+} from "./utils/offlineStore";
 import { canShowIosInstallGuide } from "./utils/iosPwa";
 
 type ExerciseItem = {
@@ -225,22 +235,41 @@ async function getCsrfToken(): Promise<string> {
   return csrf.token;
 }
 
-async function postJson(url: string, body?: unknown) {
-  const token = await getCsrfToken();
-  const res = await fetch(url, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRF-TOKEN": token,
-    },
-    body: body !== undefined ? JSON.stringify(body) : "{}",
-  });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new Error((data.message as string) || "Request failed.");
+async function postJson(url: string, body?: unknown, label = "Update") {
+  const allowQueue = url !== "/api/client/logout";
+  if (allowQueue && !navigator.onLine) {
+    await enqueueMutation({ url, method: "POST", body, label });
+    return {
+      queued: true,
+      message: "Saved offline — will sync automatically when you're online.",
+    } as Record<string, unknown>;
   }
-  return data;
+  try {
+    const token = await getCsrfToken();
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": token,
+      },
+      body: body !== undefined ? JSON.stringify(body) : "{}",
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      throw new Error((data.message as string) || "Request failed.");
+    }
+    return data;
+  } catch (err) {
+    if (allowQueue && isNetworkError(err)) {
+      await enqueueMutation({ url, method: "POST", body, label });
+      return {
+        queued: true,
+        message: "Saved offline — will sync automatically when you're online.",
+      } as Record<string, unknown>;
+    }
+    throw err;
+  }
 }
 
 async function postForm(url: string, formData: FormData) {
@@ -336,8 +365,13 @@ export default function Dashboard({
   const initialRoute = resolveInitialRoute();
   const [activeNav, setActiveNav] = useState(initialRoute.nav);
   const [toast, setToast] = useState("");
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<DashboardData | null>(() =>
+    loadSnapshot<DashboardData>(SNAPSHOT_KEYS.CLIENT_DASHBOARD)
+  );
+  const [loading, setLoading] = useState(() => !loadSnapshot(SNAPSHOT_KEYS.CLIENT_DASHBOARD));
+  const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [syncingQueue, setSyncingQueue] = useState(false);
   const [error, setError] = useState("");
   const [completed, setCompleted] = useState<number[]>([]);
   const [exerciseInputs, setExerciseInputs] = useState<
@@ -488,6 +522,7 @@ export default function Dashboard({
         throw new Error("Could not load dashboard data.");
       }
       const json = (await res.json()) as DashboardData;
+      saveSnapshot(SNAPSHOT_KEYS.CLIENT_DASHBOARD, json);
       setData(json);
       setExerciseInputs((prev) => {
         const next: Record<string, { sets: string; reps: string; weightKg: string }> = {};
@@ -511,7 +546,13 @@ export default function Dashboard({
       });
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error loading dashboard.");
+      const cached = loadSnapshot<DashboardData>(SNAPSHOT_KEYS.CLIENT_DASHBOARD);
+      if (cached) {
+        setData(cached);
+        setError("");
+      } else {
+        setError(err instanceof Error ? err.message : "Network error loading dashboard.");
+      }
     } finally {
       setLoading(false);
     }
@@ -520,6 +561,40 @@ export default function Dashboard({
   useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
+
+  useEffect(() => {
+    const unsub = onOfflineQueueChange((count, syncing) => {
+      setQueuedCount(count);
+      setSyncingQueue(syncing);
+    });
+    const runSync = async () => {
+      const result = await flushOfflineQueue();
+      if (result.synced > 0) {
+        announce(`Synced ${result.synced} offline change${result.synced === 1 ? "" : "s"}!`);
+        await fetchDashboard();
+      }
+    };
+    const handleOnline = () => {
+      setIsOnline(true);
+      void runSync();
+    };
+    const handleOffline = () => setIsOnline(false);
+    const handleSwMsg = (e: MessageEvent) => {
+      if (e.data?.type === "AF_FLUSH_QUEUE") void runSync();
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    navigator.serviceWorker?.addEventListener("message", handleSwMsg);
+    if (navigator.onLine) {
+      void runSync();
+    }
+    return () => {
+      unsub();
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      navigator.serviceWorker?.removeEventListener("message", handleSwMsg);
+    };
+  }, [announce, fetchDashboard]);
 
   const handleWorkoutSubmit = async () => {
     if (!data || completed.length === 0 || submittingWorkout) return;
@@ -543,8 +618,25 @@ export default function Dashboard({
           };
         }),
       };
-      const res = await postJson("/client/workout-session/submit", payload);
+      const res = await postJson("/client/workout-session/submit", payload, "Workout submit");
       announce((res.message as string) || "Workout saved!");
+      if (res.queued) {
+        setData((prev) => {
+          if (!prev) return prev;
+          const next = {
+            ...prev,
+            todayWorkout: {
+              ...prev.todayWorkout,
+              alreadySubmitted: true,
+              completedExercises: completed.length,
+            },
+          };
+          saveSnapshot(SNAPSHOT_KEYS.CLIENT_DASHBOARD, next);
+          return next;
+        });
+        setCompleted([]);
+        return;
+      }
       setCompleted([]);
       await fetchDashboard();
     } catch (err) {
@@ -788,8 +880,22 @@ export default function Dashboard({
 
   const handleScheduleUpdate = async (scheduleId: string, status: "CONFIRMED" | "UNAVAILABLE") => {
     try {
-      const res = await postJson(`/api/client/schedule/${scheduleId}/update`, { status, clientNote: "" });
+      const res = await postJson(`/api/client/schedule/${scheduleId}/update`, { status, clientNote: "" }, "Schedule status");
       announce((res.message as string) || "Schedule updated");
+      if (res.queued) {
+        setData((prev) => {
+          if (!prev) return prev;
+          const next = {
+            ...prev,
+            schedule: prev.schedule.map((s) =>
+              s.scheduleId === scheduleId ? { ...s, status } : s
+            ),
+          };
+          saveSnapshot(SNAPSHOT_KEYS.CLIENT_DASHBOARD, next);
+          return next;
+        });
+        return;
+      }
       await fetchDashboard();
     } catch (err) {
       announce(err instanceof Error ? err.message : "Could not update schedule.");
@@ -815,6 +921,7 @@ export default function Dashboard({
     } catch {
       // Proceed to client-side logout
     }
+    await clearAllOfflineData();
     onLogout();
   };
 
@@ -929,6 +1036,17 @@ export default function Dashboard({
         <header className="topbar">
           <BrandLogo />
           <div className="header-actions">
+            {(!isOnline || queuedCount > 0 || syncingQueue) && (
+              <span className={`offline-pill ${isOnline ? "is-syncing" : "is-offline"}`} role="status">
+                {syncingQueue
+                  ? `Syncing (${queuedCount})`
+                  : !isOnline
+                  ? queuedCount > 0
+                    ? `Offline · ${queuedCount}`
+                    : "Offline"
+                  : `${queuedCount} queued`}
+              </span>
+            )}
             <button
               className="icon-button"
               onClick={onToggleDark}

@@ -1,13 +1,29 @@
-const STATIC_CACHE = 'aniketfitness-static-v9';
+const STATIC_CACHE = 'aniketfitness-static-v10';
 const WORKOUT_IMG_CACHE = 'aniketfitness-workouts-v1';
 const CDN_CACHE = 'aniketfitness-cdn-v1';
 
 const PRECACHE_ASSETS = [
+  '/',
+  '/index.html',
   '/manifest.json',
   '/assets/icons/apple-touch-icon.png',
   '/assets/icons/icon-192.png',
   '/assets/icons/icon-512.png',
   '/assets/icons/af-logo.svg'
+];
+
+const PRECACHE_WORKOUTS = [
+  '/workouts/barbell-bench-press.jpg',
+  '/workouts/barbell-squat.jpg',
+  '/workouts/bicep-curl.jpg',
+  '/workouts/dumbbell-shoulder-press.jpg',
+  '/workouts/flat-dumbbell-press.jpg',
+  '/workouts/incline-dumbbell-press.jpg',
+  '/workouts/lat-pulldown.jpg',
+  '/workouts/lateral-raises.jpg',
+  '/workouts/leg-press.jpg',
+  '/workouts/seated-cable-row.jpg',
+  '/workouts/tricep-pushdown.jpg'
 ];
 
 const CDN_HOSTS = new Set([
@@ -17,9 +33,14 @@ const CDN_HOSTS = new Set([
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) =>
-      Promise.all(PRECACHE_ASSETS.map((url) => cache.add(url).catch(() => {})))
-    )
+    Promise.all([
+      caches.open(STATIC_CACHE).then((cache) =>
+        Promise.all(PRECACHE_ASSETS.map((url) => cache.add(url).catch(() => {})))
+      ),
+      caches.open(WORKOUT_IMG_CACHE).then((cache) =>
+        Promise.all(PRECACHE_WORKOUTS.map((url) => cache.add(url).catch(() => {})))
+      )
+    ])
   );
   self.skipWaiting();
 });
@@ -74,7 +95,6 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/auth/') ||
-    url.pathname.startsWith('/client/') ||
     url.pathname.startsWith('/oauth2/') ||
     url.pathname.startsWith('/login/oauth2/')
   ) {
@@ -101,45 +121,67 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell navigation: Network-first, falling back to cached '/' if offline
+  // App shell navigation: Network-first, falling back to cached app shell if offline
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          if (res && res.ok && url.pathname === '/') {
+          if (res && res.ok) {
             const clone = res.clone();
-            caches.open(STATIC_CACHE).then((c) => c.put('/', clone));
+            caches.open(STATIC_CACHE).then((c) => {
+              c.put('/index.html', clone.clone());
+              if (url.pathname === '/') c.put('/', clone);
+            });
           }
           return res;
         })
-        .catch(() => caches.match('/'))
+        .catch(() =>
+          caches.match('/index.html').then((cached) => cached || caches.match('/'))
+        )
+    );
+  }
+});
+
+// Background Sync hook: notify open clients to flush IndexedDB offline queue
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'aniketfitness-sync') {
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        for (const client of clients) {
+          client.postMessage({ type: 'AF_FLUSH_QUEUE' });
+        }
+      })
     );
   }
 });
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'AniketFitness',
-    body: 'You have a new fitness update.',
-    url: '/client/dashboard',
+    title: 'Aniket Fitness',
+    body: 'You have a new update from your coach.',
+    url: '/client/dashboard'
   };
-  if (event.data) {
-    try {
+  try {
+    if (event.data) {
       const parsed = event.data.json();
-      payload = { ...payload, ...parsed };
-    } catch {
-      payload.body = event.data.text() || payload.body;
+      payload = {
+        title: parsed.title || payload.title,
+        body: parsed.body || payload.body,
+        url: parsed.url || payload.url
+      };
     }
+  } catch (e) {
+    try {
+      payload.body = event.data ? event.data.text() : payload.body;
+    } catch (_) {}
   }
+
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: '/assets/icons/icon-192.png',
       badge: '/assets/icons/icon-192.png',
-      vibrate: [180, 80, 180],
-      tag: payload.title,
-      renotify: true,
-      data: { url: payload.url || '/client/dashboard' },
+      data: { url: payload.url }
     })
   );
 });
@@ -148,15 +190,15 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = (event.notification.data && event.notification.data.url) || '/client/dashboard';
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (const client of windowClients) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
           client.navigate(targetUrl);
           return client.focus();
         }
       }
-      if (clients.openWindow) {
-        return clients.openWindow(targetUrl);
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
       }
     })
   );

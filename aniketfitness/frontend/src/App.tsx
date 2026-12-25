@@ -6,6 +6,13 @@ import TrainerDashboard from "./TrainerDashboard";
 import WatchVideoScreen from "./WatchVideoScreen";
 import IosInstallSheet from "./components/IosInstallSheet";
 import { canShowIosInstallGuide } from "./utils/iosPwa";
+import {
+  clearAllOfflineData,
+  flushOfflineQueue,
+  loadSnapshot,
+  saveSnapshot,
+  SNAPSHOT_KEYS,
+} from "./utils/offlineStore";
 
 const THEME_KEY = "aniketfitness_theme";
 
@@ -27,6 +34,17 @@ function isProtectedPath(pathname: string): boolean {
 }
 
 export default function App() {
+  const initialSession = (() => {
+    const cached = loadSnapshot<{
+      authenticated?: boolean;
+      role?: string;
+      needsOnboarding?: boolean;
+      fullName?: string;
+      email?: string;
+    }>(SNAPSHOT_KEYS.SESSION);
+    return cached?.authenticated ? cached : null;
+  })();
+
   const [dark, setDark] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(THEME_KEY) === "dark";
@@ -36,19 +54,27 @@ export default function App() {
   });
 
   const [authenticated, setAuthenticated] = useState(() =>
-    isProtectedPath(window.location.pathname) || window.location.pathname === "/complete-profile"
+    initialSession
+      ? true
+      : isProtectedPath(window.location.pathname) || window.location.pathname === "/complete-profile"
   );
   const [role, setRole] = useState<string>(() =>
-    isTrainerPath(window.location.pathname) ? "TRAINER" : "CLIENT"
+    initialSession?.role
+      ? initialSession.role.toUpperCase()
+      : isTrainerPath(window.location.pathname)
+      ? "TRAINER"
+      : "CLIENT"
   );
   const [needsOnboarding, setNeedsOnboarding] = useState(() =>
-    window.location.pathname === "/complete-profile"
+    initialSession
+      ? Boolean(initialSession.needsOnboarding) && (initialSession.role || "").toUpperCase() === "CLIENT"
+      : window.location.pathname === "/complete-profile"
   );
   const [onboardingInfo, setOnboardingInfo] = useState<{ fullName: string; email: string }>({
-    fullName: "",
-    email: "",
+    fullName: initialSession?.fullName || "",
+    email: initialSession?.email || "",
   });
-  const [checkingSession, setCheckingSession] = useState(true);
+  const [checkingSession, setCheckingSession] = useState(() => !initialSession);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [iosGuideAvailable, setIosGuideAvailable] = useState<boolean>(() => canShowIosInstallGuide());
   const [showIosInstall, setShowIosInstall] = useState(false);
@@ -129,6 +155,13 @@ export default function App() {
         const isStaff = userRole === "TRAINER" || userRole === "ADMIN";
         const onboarding = Boolean(json.needsOnboarding) && !isStaff;
         if (isAuth) {
+          saveSnapshot(SNAPSHOT_KEYS.SESSION, {
+            authenticated: true,
+            role: userRole,
+            needsOnboarding: onboarding,
+            fullName: json.fullName || "",
+            email: json.email || "",
+          });
           setRole(userRole);
           setNeedsOnboarding(onboarding);
           if (onboarding) {
@@ -141,14 +174,34 @@ export default function App() {
           } else if (!isStaff && !isClientPath(window.location.pathname)) {
             window.history.replaceState(null, "", "/client/dashboard");
           }
-        } else if (isProtectedPath(window.location.pathname) || window.location.pathname === "/complete-profile") {
-          setNeedsOnboarding(false);
-          window.history.replaceState(null, "", "/login");
+          void flushOfflineQueue();
+        } else {
+          void clearAllOfflineData();
+          if (isProtectedPath(window.location.pathname) || window.location.pathname === "/complete-profile") {
+            setNeedsOnboarding(false);
+            window.history.replaceState(null, "", "/login");
+          }
         }
         setAuthenticated(isAuth);
       })
       .catch(() => {
-        // Keep current route state on transient error
+        if (!active) return;
+        const cached = loadSnapshot<{
+          authenticated?: boolean;
+          role?: string;
+          needsOnboarding?: boolean;
+          fullName?: string;
+          email?: string;
+        }>(SNAPSHOT_KEYS.SESSION);
+        if (cached?.authenticated) {
+          const cachedRole = (cached.role || "CLIENT").toUpperCase();
+          setRole(cachedRole);
+          setNeedsOnboarding(Boolean(cached.needsOnboarding));
+          if (cached.needsOnboarding) {
+            setOnboardingInfo({ fullName: cached.fullName || "", email: cached.email || "" });
+          }
+          setAuthenticated(true);
+        }
       })
       .finally(() => {
         if (active) setCheckingSession(false);
@@ -162,6 +215,13 @@ export default function App() {
     const resolvedRole = (
       userRole || (isTrainerPath(redirect) ? "TRAINER" : "CLIENT")
     ).toUpperCase();
+    saveSnapshot(SNAPSHOT_KEYS.SESSION, {
+      authenticated: true,
+      role: resolvedRole,
+      needsOnboarding: false,
+      fullName: "",
+      email: "",
+    });
     setRole(resolvedRole);
     window.history.replaceState(
       null,
@@ -172,6 +232,7 @@ export default function App() {
   };
 
   const handleUnauthenticated = () => {
+    void clearAllOfflineData();
     window.history.replaceState(null, "", "/login");
     setAuthenticated(false);
     setNeedsOnboarding(false);

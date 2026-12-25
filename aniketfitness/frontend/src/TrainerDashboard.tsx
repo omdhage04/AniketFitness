@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import BrandLogo from "./BrandLogo";
 import Icon from "./components/Icon";
+import {
+  clearAllOfflineData,
+  enqueueMutation,
+  flushOfflineQueue,
+  isNetworkError,
+  loadSnapshot,
+  onOfflineQueueChange,
+  saveSnapshot,
+  SNAPSHOT_KEYS,
+} from "./utils/offlineStore";
 
 type ClientSummary = {
   id: string;
@@ -254,22 +264,41 @@ async function getCsrfToken(): Promise<string> {
   return csrf.token;
 }
 
-async function postJson(url: string, body?: unknown) {
-  const token = await getCsrfToken();
-  const res = await fetch(url, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRF-TOKEN": token,
-    },
-    body: body !== undefined ? JSON.stringify(body) : "{}",
-  });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new Error((data.message as string) || "Request failed.");
+async function postJson(url: string, body?: unknown, label = "Update") {
+  const allowQueue = url !== "/api/client/logout";
+  if (allowQueue && !navigator.onLine) {
+    await enqueueMutation({ url, method: "POST", body, label });
+    return {
+      queued: true,
+      message: "Saved offline — will sync automatically when you're online.",
+    } as Record<string, unknown>;
   }
-  return data;
+  try {
+    const token = await getCsrfToken();
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": token,
+      },
+      body: body !== undefined ? JSON.stringify(body) : "{}",
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      throw new Error((data.message as string) || "Request failed.");
+    }
+    return data;
+  } catch (err) {
+    if (allowQueue && isNetworkError(err)) {
+      await enqueueMutation({ url, method: "POST", body, label });
+      return {
+        queued: true,
+        message: "Saved offline — will sync automatically when you're online.",
+      } as Record<string, unknown>;
+    }
+    throw err;
+  }
 }
 
 function resolveInitialTrainerTab(): string {
@@ -308,8 +337,13 @@ export default function TrainerDashboard({
   onInstall: () => Promise<boolean>;
 }) {
   const [activeNav, setActiveNav] = useState(resolveInitialTrainerTab);
-  const [data, setData] = useState<TrainerDashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<TrainerDashboardData | null>(() =>
+    loadSnapshot<TrainerDashboardData>(SNAPSHOT_KEYS.TRAINER_DASHBOARD)
+  );
+  const [loading, setLoading] = useState(() => !loadSnapshot(SNAPSHOT_KEYS.TRAINER_DASHBOARD));
+  const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [syncingQueue, setSyncingQueue] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [modal, setModal] = useState<TrainerModal>(null);
@@ -463,6 +497,7 @@ export default function TrainerDashboard({
         throw new Error("Could not load trainer dashboard.");
       }
       const json = (await res.json()) as TrainerDashboardData;
+      saveSnapshot(SNAPSHOT_KEYS.TRAINER_DASHBOARD, json);
       setData(json);
       setSchedForm((prev) => ({
         ...prev,
@@ -474,7 +509,13 @@ export default function TrainerDashboard({
       );
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error loading trainer dashboard.");
+      const cached = loadSnapshot<TrainerDashboardData>(SNAPSHOT_KEYS.TRAINER_DASHBOARD);
+      if (cached) {
+        setData(cached);
+        setError("");
+      } else {
+        setError(err instanceof Error ? err.message : "Network error loading trainer dashboard.");
+      }
     } finally {
       setLoading(false);
     }
@@ -483,6 +524,40 @@ export default function TrainerDashboard({
   useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
+
+  useEffect(() => {
+    const unsub = onOfflineQueueChange((count, syncing) => {
+      setQueuedCount(count);
+      setSyncingQueue(syncing);
+    });
+    const runSync = async () => {
+      const result = await flushOfflineQueue();
+      if (result.synced > 0) {
+        announce(`Synced ${result.synced} offline change${result.synced === 1 ? "" : "s"}!`);
+        await fetchDashboard();
+      }
+    };
+    const handleOnline = () => {
+      setIsOnline(true);
+      void runSync();
+    };
+    const handleOffline = () => setIsOnline(false);
+    const handleSwMsg = (e: MessageEvent) => {
+      if (e.data?.type === "AF_FLUSH_QUEUE") void runSync();
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    navigator.serviceWorker?.addEventListener("message", handleSwMsg);
+    if (navigator.onLine) {
+      void runSync();
+    }
+    return () => {
+      unsub();
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      navigator.serviceWorker?.removeEventListener("message", handleSwMsg);
+    };
+  }, [announce, fetchDashboard]);
 
   const openScheduleModal = (presetClientId?: string, presetPlanId?: string) => {
     setSchedClientIds(presetClientId ? [presetClientId] : []);
@@ -531,7 +606,22 @@ export default function TrainerDashboard({
     e.preventDefault();
     if (!editingPlan || savingEditPlan) return;
     setSavingEditPlan(true);
+    const editPayload = {
+      notes: editingPlan.notes,
+      exercises: editingPlan.exercises,
+    };
     try {
+      if (!navigator.onLine) {
+        await enqueueMutation({
+          url: `/api/trainer/plans/${editingPlan.id}`,
+          method: "PUT",
+          body: editPayload,
+          label: `Update ${editingPlan.title}`,
+        });
+        announce("Saved offline — will sync automatically when online.");
+        closeModal();
+        return;
+      }
       const csrfRes = await fetch("/auth/csrf-token", { credentials: "same-origin" });
       const csrf = (await csrfRes.json().catch(() => ({}))) as { token?: string };
       if (!csrfRes.ok || !csrf.token) {
@@ -544,10 +634,7 @@ export default function TrainerDashboard({
           "Content-Type": "application/json",
           "X-CSRF-TOKEN": csrf.token,
         },
-        body: JSON.stringify({
-          notes: editingPlan.notes,
-          exercises: editingPlan.exercises,
-        }),
+        body: JSON.stringify(editPayload),
       });
       if (!res.ok) {
         const errJson = (await res.json().catch(() => ({}))) as { message?: string };
@@ -557,6 +644,17 @@ export default function TrainerDashboard({
       closeModal();
       await fetchDashboard();
     } catch (err) {
+      if (isNetworkError(err)) {
+        await enqueueMutation({
+          url: `/api/trainer/plans/${editingPlan.id}`,
+          method: "PUT",
+          body: editPayload,
+          label: `Update ${editingPlan.title}`,
+        });
+        announce("Saved offline — will sync automatically when online.");
+        closeModal();
+        return;
+      }
       announce(err instanceof Error ? err.message : "Could not save workout");
     } finally {
       setSavingEditPlan(false);
@@ -872,6 +970,7 @@ export default function TrainerDashboard({
     } catch {
       // Proceed to client-side logout
     }
+    await clearAllOfflineData();
     onLogout();
   };
 
@@ -960,6 +1059,17 @@ export default function TrainerDashboard({
         <header className="topbar">
           <BrandLogo />
           <div className="header-actions">
+            {(!isOnline || queuedCount > 0 || syncingQueue) && (
+              <span className={`offline-pill ${isOnline ? "is-syncing" : "is-offline"}`} role="status">
+                {syncingQueue
+                  ? `Syncing (${queuedCount})`
+                  : !isOnline
+                  ? queuedCount > 0
+                    ? `Offline · ${queuedCount}`
+                    : "Offline"
+                  : `${queuedCount} queued`}
+              </span>
+            )}
             <span className="pill">{user.role}</span>
             <button
               className="icon-button"
