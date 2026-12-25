@@ -44,6 +44,18 @@ public class Membership {
     @Column(nullable = false)
     private Status status = Status.INACTIVE;
 
+    @Column(name = "delay_days", nullable = false)
+    private Integer delayDays = 0;
+
+    @Column(name = "delay_payment_until")
+    private LocalDate delayPaymentUntil;
+
+    @Column(name = "delay_note", length = 255)
+    private String delayNote;
+
+    @Column(name = "delayed_at")
+    private LocalDate delayedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -67,6 +79,14 @@ public class Membership {
     public void setLastPaidAt(LocalDate lastPaidAt) { this.lastPaidAt = lastPaidAt; }
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
+    public Integer getDelayDays() { return delayDays != null ? delayDays : 0; }
+    public void setDelayDays(Integer delayDays) { this.delayDays = delayDays != null ? delayDays : 0; }
+    public LocalDate getDelayPaymentUntil() { return delayPaymentUntil; }
+    public void setDelayPaymentUntil(LocalDate delayPaymentUntil) { this.delayPaymentUntil = delayPaymentUntil; }
+    public String getDelayNote() { return delayNote; }
+    public void setDelayNote(String delayNote) { this.delayNote = delayNote; }
+    public LocalDate getDelayedAt() { return delayedAt; }
+    public void setDelayedAt(LocalDate delayedAt) { this.delayedAt = delayedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

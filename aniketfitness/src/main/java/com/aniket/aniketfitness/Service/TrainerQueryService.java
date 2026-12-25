@@ -14,7 +14,6 @@ import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -71,7 +70,7 @@ public class TrainerQueryService {
             for (Map<String, Object> r : rows) {
                 UUID cid = UUID.fromString(String.valueOf(r.get("id")));
                 Membership m = memberships.findTopByClientIdOrderByEndDateDesc(cid).orElse(null);
-                boolean active = m != null && m.getStatus() == Membership.Status.ACTIVE && !m.getEndDate().isBefore(today);
+                MembershipStatusService.Snapshot ms = MembershipStatusService.evaluate(m, today);
 
                 Map<String, Object> item = new HashMap<>(r);
                 item.put("initials", initials(String.valueOf(r.get("fullName"))));
@@ -79,10 +78,21 @@ public class TrainerQueryService {
                 item.put("assigned", isTrue(r.get("assigned")));
                 boolean active30d = isTrue(r.get("active30d"));
                 item.put("active30d", active30d);
-                item.put("activeOrMember", active || active30d);
-                item.put("membershipActive", active);
-                item.put("membershipPlan", active ? m.getPlanName() : "Inactive");
-                item.put("membershipDaysLeft", active ? ChronoUnit.DAYS.between(today, m.getEndDate()) : 0);
+                item.put("activeOrMember", ms.active());
+                item.put("membershipActive", ms.active());
+                item.put("membershipState", ms.state());
+                item.put("membershipBadge", ms.badge());
+                item.put("membershipPlan", ms.active() ? ms.planName() : (ms.state().equals("EXPIRED") ? "Expired" : "Inactive"));
+                item.put("membershipDaysLeft", ms.active() ? ms.daysLeft() : 0);
+                item.put("inGracePeriod", ms.inGracePeriod());
+                item.put("overdueDays", ms.overdueDays());
+                item.put("graceDaysLeft", ms.graceDaysLeft());
+                item.put("delayedPayment", ms.delayedPayment());
+                item.put("delayDays", ms.delayDays());
+                item.put("delayNote", ms.delayNote());
+                item.put("delayUntil", ms.delayedPayment() && ms.effectiveEndDate() != null
+                    ? SHORT_DATE.format(ms.effectiveEndDate()) : "");
+                item.put("graceEndDate", ms.graceEndDate() != null ? SHORT_DATE.format(ms.graceEndDate()) : "");
 
                 List<ClientAsset> clientReports = assets.findByClientIdAndAssetTypeOrderByCreatedAtDesc(
                     cid, ClientAsset.AssetType.HEALTH_REPORT
@@ -128,6 +138,9 @@ public class TrainerQueryService {
             );
             for (Map<String, Object> row : rows) {
                 String id = String.valueOf(row.get("id"));
+                String muscleGroup = row.get("muscleGroup") != null ? String.valueOf(row.get("muscleGroup")) : "";
+                String equipment = row.get("equipment") != null ? String.valueOf(row.get("equipment")) : "";
+                row.put("category", MembershipStatusService.buildWorkoutCategory(equipment, muscleGroup));
                 row.put("photoUrl", resolveExercisePhotoUrl(id));
             }
             return rows;
@@ -138,20 +151,31 @@ public class TrainerQueryService {
 
     public List<Map<String, Object>> fetchPlans(User staff, byte[] staffBytes) {
         try {
+            String selectCols =
+                "SELECT BIN_TO_UUID(wp.id) AS id, wp.title, COALESCE(wp.notes, '') AS notes, " +
+                "COALESCE(wp.category, '') AS category, " +
+                "COALESCE(u.display_name, 'Template') AS clientName, " +
+                "(SELECT COUNT(*) FROM workout_plan_exercise wpe WHERE wpe.plan_id = wp.id) AS exerciseCount, " +
+                "(SELECT e.muscle_group FROM workout_plan_exercise wpe JOIN exercise e ON e.id = wpe.exercise_id WHERE wpe.plan_id = wp.id ORDER BY wpe.sort_order ASC LIMIT 1) AS firstMuscle, " +
+                "(SELECT COALESCE(e.equipment, '') FROM workout_plan_exercise wpe JOIN exercise e ON e.id = wpe.exercise_id WHERE wpe.plan_id = wp.id ORDER BY wpe.sort_order ASC LIMIT 1) AS firstEquipment ";
             String sql = staff.getRole() == User.Role.ADMIN
-                ? "SELECT BIN_TO_UUID(wp.id) AS id, wp.title, COALESCE(wp.notes, '') AS notes, " +
-                  "COALESCE(u.display_name, 'Template') AS clientName, " +
-                  "(SELECT COUNT(*) FROM workout_plan_exercise wpe WHERE wpe.plan_id = wp.id) AS exerciseCount " +
-                  "FROM workout_plan wp LEFT JOIN app_user u ON u.id = wp.client_id " +
+                ? selectCols + "FROM workout_plan wp LEFT JOIN app_user u ON u.id = wp.client_id " +
                   "WHERE wp.is_active = TRUE ORDER BY wp.updated_at DESC"
-                : "SELECT BIN_TO_UUID(wp.id) AS id, wp.title, COALESCE(wp.notes, '') AS notes, " +
-                  "COALESCE(u.display_name, 'Template') AS clientName, " +
-                  "(SELECT COUNT(*) FROM workout_plan_exercise wpe WHERE wpe.plan_id = wp.id) AS exerciseCount " +
-                  "FROM workout_plan wp LEFT JOIN app_user u ON u.id = wp.client_id " +
+                : selectCols + "FROM workout_plan wp LEFT JOIN app_user u ON u.id = wp.client_id " +
                   "WHERE wp.trainer_id = ? AND wp.is_active = TRUE ORDER BY wp.updated_at DESC";
-            return staff.getRole() == User.Role.ADMIN
+            List<Map<String, Object>> rows = staff.getRole() == User.Role.ADMIN
                 ? jdbc.queryForList(sql)
                 : jdbc.queryForList(sql, staffBytes);
+            for (Map<String, Object> row : rows) {
+                String cat = row.get("category") != null ? String.valueOf(row.get("category")).trim() : "";
+                if (cat.isEmpty()) {
+                    String fm = row.get("firstMuscle") != null ? String.valueOf(row.get("firstMuscle")) : "";
+                    String fe = row.get("firstEquipment") != null ? String.valueOf(row.get("firstEquipment")) : "";
+                    cat = MembershipStatusService.buildWorkoutCategory(fe, fm);
+                }
+                row.put("category", cat);
+            }
+            return rows;
         } catch (DataAccessException ex) {
             return Collections.emptyList();
         }
@@ -163,6 +187,7 @@ public class TrainerQueryService {
             String sql =
                 "SELECT BIN_TO_UUID(ws.id) AS scheduleId, BIN_TO_UUID(ws.client_id) AS clientId, " +
                 "u.display_name AS clientName, COALESCE(wp.title, 'Assigned Workout') AS planTitle, " +
+                "COALESCE(wp.category, '') AS category, " +
                 "DATE_FORMAT(ws.scheduled_at, '%a, %b %e') AS dateLabel, " +
                 "TRIM(DATE_FORMAT(ws.scheduled_at, '%l:%i %p')) AS timeLabel, " +
                 "COALESCE(ws.duration_min, 45) AS durationMin, ws.status, " +

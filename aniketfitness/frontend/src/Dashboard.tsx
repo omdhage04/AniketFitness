@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import BrandLogo from "./BrandLogo";
 import Icon from "./components/Icon";
+import { canShowIosInstallGuide } from "./utils/iosPwa";
 
 type ExerciseItem = {
   exerciseId: string;
@@ -111,10 +112,21 @@ type DashboardData = {
   };
   membership: {
     active: boolean;
+    state?: string;
     planName: string;
     badge: string;
     daysLeft?: number | null;
+    inGracePeriod?: boolean;
+    overdueDays?: number;
+    graceDays?: number;
+    graceDaysLeft?: number;
+    delayedPayment?: boolean;
+    delayDays?: number;
+    delayNote?: string;
     endDateLabel?: string | null;
+    baseEndDateLabel?: string | null;
+    graceEndDateLabel?: string | null;
+    delayUntilLabel?: string | null;
     lastPaidLabel: string;
     validUntilLabel: string;
   };
@@ -572,7 +584,12 @@ export default function Dashboard({
 
   const handleEnablePush = async () => {
     if (pushStatus === "unsupported") {
-      announce("Push notifications are not supported on this browser.");
+      if (canShowIosInstallGuide()) {
+        announce("On iPhone, add AniketFitness to your Home Screen first to enable alerts.");
+        await onInstall();
+      } else {
+        announce("Push notifications are not supported on this browser.");
+      }
       return;
     }
     setSubscribingPush(true);
@@ -852,24 +869,42 @@ export default function Dashboard({
   const weightRange = Math.max(1, maxW - minW);
   const showDueBanner =
     membership.active &&
-    membership.daysLeft != null &&
-    membership.daysLeft >= 0 &&
-    membership.daysLeft <= 5 &&
-    !dueBannerDismissed;
+    !dueBannerDismissed &&
+    (Boolean(membership.inGracePeriod) ||
+      Boolean(membership.delayedPayment) ||
+      (membership.daysLeft != null && membership.daysLeft >= 0 && membership.daysLeft <= 5));
 
   return (
     <div className={dark ? "app dark" : "app light"}>
       <main className="phone-shell">
         {showDueBanner && (
-          <div className="due-slide-banner" role="status" aria-live="polite">
+          <div
+            className={`due-slide-banner ${
+              membership.inGracePeriod
+                ? "is-overdue"
+                : membership.delayedPayment
+                ? "is-delay"
+                : ""
+            }`}
+            role="status"
+            aria-live="polite"
+          >
             <div className="due-slide-copy">
               <strong>
-                {membership.daysLeft === 0
+                {membership.inGracePeriod
+                  ? `Overdue · Grace day ${membership.overdueDays ?? 1} of ${membership.graceDays ?? 2}`
+                  : membership.delayedPayment
+                  ? `Delay Payment active (+${membership.delayDays ?? 0}d)`
+                  : membership.daysLeft === 0
                   ? "Membership due today"
                   : `Membership due in ${membership.daysLeft} day${membership.daysLeft === 1 ? "" : "s"}`}
               </strong>
               <small>
-                Due on {membership.endDateLabel || membership.validUntilLabel}. Please renew it to avoid interruption.
+                {membership.inGracePeriod
+                  ? `Your plan is overdue. Access closes after ${membership.graceEndDateLabel || membership.endDateLabel}. Please pay now.`
+                  : membership.delayedPayment
+                  ? `Extended until ${membership.delayUntilLabel || membership.endDateLabel}${membership.delayNote ? ` — ${membership.delayNote}` : ""}. Please complete payment.`
+                  : `Due on ${membership.endDateLabel || membership.validUntilLabel} (+${membership.graceDays ?? 2}d grace). Please renew to avoid interruption.`}
               </small>
             </div>
             <div className="due-slide-actions">
@@ -878,7 +913,7 @@ export default function Dashboard({
                 className="due-renew-btn"
                 onClick={() => setModal("payments")}
               >
-                Renew
+                {membership.inGracePeriod || membership.delayedPayment ? "Pay Now" : "Renew"}
               </button>
               <button
                 type="button"
@@ -1587,28 +1622,65 @@ export default function Dashboard({
               </div>
             </div>
 
-            <div className={`membership-card ${membership.active ? "is-active" : ""}`}>
+            <div
+              className={`membership-card ${
+                membership.inGracePeriod
+                  ? "is-overdue"
+                  : membership.delayedPayment
+                  ? "is-delay"
+                  : membership.active
+                  ? "is-active"
+                  : ""
+              }`}
+            >
               <div className="membership-copy">
                 <span className="membership-kicker">
-                  {membership.active ? "Active membership" : "Membership plan"}
+                  {membership.inGracePeriod
+                    ? "Overdue grace period"
+                    : membership.delayedPayment
+                    ? "Delay Payment active"
+                    : membership.active
+                    ? "Active membership"
+                    : "Membership plan"}
                 </span>
                 <h3>{membership.planName}</h3>
                 <p>{membership.validUntilLabel}</p>
+                {membership.delayedPayment && membership.delayNote && (
+                  <small className="membership-delay-note">
+                    Note: {membership.delayNote}
+                  </small>
+                )}
                 <small className="membership-paid">Last payment: {membership.lastPaidLabel}</small>
               </div>
               <div className="membership-actions">
                 <span className="membership-badge">{membership.badge}</span>
                 <button className="pay-renew-btn" onClick={() => setModal("payments")}>
-                  {membership.active ? "Renew / Pay" : "Pay Now"}
+                  {membership.inGracePeriod || membership.delayedPayment
+                    ? "Pay Now"
+                    : membership.active
+                    ? "Renew / Pay"
+                    : "Pay Now"}
                 </button>
               </div>
             </div>
 
             <div className="settings-card">
+              {canInstall && (
+                <button type="button" className="setting-row" onClick={() => onInstall()}>
+                  <span className="feature-icon">
+                    <Icon name="smartphone" size={20} />
+                  </span>
+                  <div>
+                    <strong>Install AniketFitness App</strong>
+                    <small>Add to your Home Screen for full-screen access &amp; push alerts</small>
+                  </div>
+                  <Icon name="arrow" size={17} />
+                </button>
+              )}
               <button
                 className="setting-row"
                 onClick={handleEnablePush}
-                disabled={subscribingPush || pushStatus === "unsupported"}
+                disabled={subscribingPush || (pushStatus === "unsupported" && !canShowIosInstallGuide())}
               >
                 <span className="feature-icon">
                   <Icon name="bell" size={20} />
@@ -1626,6 +1698,8 @@ export default function Dashboard({
                       ? "Workout alerts & 8:00 AM membership reminders active"
                       : pushStatus === "denied"
                       ? "Blocked in browser settings — allow notifications to enable"
+                      : pushStatus === "unsupported" && canShowIosInstallGuide()
+                      ? "Tap to add to Home Screen first (required on iPhone)"
                       : "Get WhatsApp-style alerts for workouts & membership due dates"}
                   </small>
                 </div>

@@ -43,29 +43,54 @@ public class MembershipReminderService {
 
     public int sendRemindersForDate(LocalDate today) {
         LocalDate maxEnd = today.plusDays(5);
+        LocalDate minEnd = today.minusDays(MembershipStatusService.GRACE_DAYS);
         int sent = 0;
         try {
             List<Map<String, Object>> dueRows = jdbc.queryForList(
-                "SELECT cm.client_id, cm.plan_name, cm.end_date " +
+                "SELECT cm.client_id, cm.plan_name, cm.end_date, cm.delay_days, cm.delay_payment_until " +
                 "FROM client_membership cm " +
-                "WHERE cm.status = 'ACTIVE' AND cm.end_date >= ? AND cm.end_date <= ?",
-                java.sql.Date.valueOf(today),
+                "WHERE cm.status = 'ACTIVE' " +
+                "AND GREATEST(cm.end_date, COALESCE(cm.delay_payment_until, cm.end_date)) >= ? " +
+                "AND GREATEST(cm.end_date, COALESCE(cm.delay_payment_until, cm.end_date)) <= ?",
+                java.sql.Date.valueOf(minEnd),
                 java.sql.Date.valueOf(maxEnd)
             );
             for (Map<String, Object> row : dueRows) {
                 byte[] cidBytes = (byte[]) row.get("client_id");
                 if (cidBytes == null) continue;
                 UUID clientId = fromBytes(cidBytes);
-                LocalDate endDate = ((java.sql.Date) row.get("end_date")).toLocalDate();
-                long daysLeft = ChronoUnit.DAYS.between(today, endDate);
-                String dateLabel = DATE_FMT.format(endDate);
+                LocalDate baseEnd = ((java.sql.Date) row.get("end_date")).toLocalDate();
+                Object delayUntilObj = row.get("delay_payment_until");
+                int delayDays = row.get("delay_days") instanceof Number n ? n.intValue() : 0;
+                boolean hasDelay = delayUntilObj instanceof java.sql.Date d && delayDays > 0 && d.toLocalDate().isAfter(baseEnd);
+                LocalDate effectiveEnd = hasDelay ? ((java.sql.Date) delayUntilObj).toLocalDate() : baseEnd;
+                LocalDate graceEnd = effectiveEnd.plusDays(MembershipStatusService.GRACE_DAYS);
 
-                String title = daysLeft == 0
-                    ? "Membership Expires Today"
-                    : "Membership Due in " + daysLeft + " Day" + (daysLeft == 1 ? "" : "s");
-                String body = daysLeft == 0
-                    ? "Your AniketFitness membership expires today (" + dateLabel + "). Please renew it."
-                    : "Your AniketFitness membership expires on " + dateLabel + " (" + daysLeft + " days left). Please renew it.";
+                long daysLeft = ChronoUnit.DAYS.between(today, effectiveEnd);
+                String dateLabel = DATE_FMT.format(effectiveEnd);
+                String graceDateLabel = DATE_FMT.format(graceEnd);
+
+                String title;
+                String body;
+                if (daysLeft < 0) {
+                    long overdueDay = Math.abs(daysLeft);
+                    title = hasDelay
+                        ? "Delay Payment Overdue (Day " + overdueDay + "/" + MembershipStatusService.GRACE_DAYS + ")"
+                        : "Membership Overdue (Day " + overdueDay + "/" + MembershipStatusService.GRACE_DAYS + ")";
+                    body = "Your membership is in its " + MembershipStatusService.GRACE_DAYS
+                        + "-day overdue grace period and expires after " + graceDateLabel + ". Please pay to keep access.";
+                } else if (daysLeft == 0) {
+                    title = hasDelay ? "Delay Payment Due Today" : "Membership Expires Today";
+                    body = "Your AniketFitness membership expires today (" + dateLabel + "), with "
+                        + MembershipStatusService.GRACE_DAYS + " overdue grace days until " + graceDateLabel + ". Please renew it.";
+                } else {
+                    title = hasDelay
+                        ? "Delay Payment Due in " + daysLeft + " Day" + (daysLeft == 1 ? "" : "s")
+                        : "Membership Due in " + daysLeft + " Day" + (daysLeft == 1 ? "" : "s");
+                    body = hasDelay
+                        ? "Your Delay Payment extension ends on " + dateLabel + " (" + daysLeft + " days left). Please complete payment."
+                        : "Your AniketFitness membership expires on " + dateLabel + " (" + daysLeft + " days left). Please renew it.";
+                }
 
                 jdbc.update(
                     "INSERT INTO app_notification (id, user_id, kind, title, body, target_url) VALUES (?, ?, 'SYSTEM', ?, ?, ?)",

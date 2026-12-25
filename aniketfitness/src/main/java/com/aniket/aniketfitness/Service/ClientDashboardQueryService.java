@@ -3,8 +3,6 @@ package com.aniket.aniketfitness.Service;
 import com.aniket.aniketfitness.model.Membership;
 import com.aniket.aniketfitness.repository.MembershipRepository;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -18,8 +16,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class ClientDashboardQueryService {
 
-    private static final DateTimeFormatter FULL_DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
-
     private final MembershipRepository memberships;
     private final JdbcTemplate jdbc;
 
@@ -30,29 +26,7 @@ public class ClientDashboardQueryService {
 
     public Map<String, Object> buildMembership(UUID userId, LocalDate today) {
         Membership membership = memberships.findTopByClientIdOrderByEndDateDesc(userId).orElse(null);
-        boolean active = membership != null
-            && membership.getStatus() == Membership.Status.ACTIVE
-            && !membership.getEndDate().isBefore(today);
-
-        Map<String, Object> map = new HashMap<>();
-        map.put("active", active);
-        if (active) {
-            long daysLeft = ChronoUnit.DAYS.between(today, membership.getEndDate());
-            map.put("planName", membership.getPlanName() != null ? membership.getPlanName() : "Active Plan");
-            map.put("badge", "Active · " + daysLeft + "d left");
-            map.put("daysLeft", daysLeft);
-            map.put("endDateLabel", FULL_DATE.format(membership.getEndDate()));
-            map.put("lastPaidLabel", membership.getLastPaidAt() != null ? FULL_DATE.format(membership.getLastPaidAt()) : "—");
-            map.put("validUntilLabel", "Valid until " + FULL_DATE.format(membership.getEndDate()));
-        } else {
-            map.put("planName", "No Active Plan");
-            map.put("badge", "Inactive");
-            map.put("daysLeft", null);
-            map.put("endDateLabel", null);
-            map.put("lastPaidLabel", membership != null && membership.getLastPaidAt() != null ? FULL_DATE.format(membership.getLastPaidAt()) : "No payment");
-            map.put("validUntilLabel", "Contact your coach to activate");
-        }
-        return map;
+        return MembershipStatusService.evaluate(membership, today).toClientMap();
     }
 
     public Map<String, Object> buildCoach(byte[] uidBytes) {

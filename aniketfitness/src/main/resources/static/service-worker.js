@@ -1,8 +1,9 @@
-const STATIC_CACHE = 'aniketfitness-static-v7';
+const STATIC_CACHE = 'aniketfitness-static-v8';
 const CDN_CACHE = 'aniketfitness-cdn-v1';
 
 const PRECACHE_ASSETS = [
   '/manifest.json',
+  '/assets/icons/apple-touch-icon.png',
   '/assets/icons/icon-192.png',
   '/assets/icons/icon-512.png',
   '/assets/icons/af-logo.svg'

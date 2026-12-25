@@ -87,6 +87,7 @@ CREATE TABLE workout_plan (
     trainer_id      BINARY(16) NOT NULL,
     client_id       BINARY(16) NULL,
     title           VARCHAR(160) NOT NULL,
+    category        VARCHAR(80) NULL,
     notes           TEXT NULL,
     is_template     BOOLEAN NOT NULL DEFAULT FALSE,
     is_active       BOOLEAN NOT NULL DEFAULT TRUE,
@@ -94,6 +95,7 @@ CREATE TABLE workout_plan (
     updated_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY ix_plan_trainer_client (trainer_id, client_id, is_active, updated_at),
+    KEY ix_plan_category (category, is_active),
     CONSTRAINT fk_plan_trainer FOREIGN KEY (trainer_id) REFERENCES app_user(id) ON DELETE RESTRICT,
     CONSTRAINT fk_plan_client FOREIGN KEY (client_id) REFERENCES app_user(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -251,14 +253,18 @@ CREATE TABLE app_notification (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS client_membership (
-    id              BINARY(16) NOT NULL,
-    client_id       BINARY(16) NOT NULL,
-    plan_name       VARCHAR(80) NOT NULL DEFAULT 'Monthly Membership',
-    start_date      DATE NOT NULL,
-    end_date        DATE NOT NULL,
-    last_paid_at    DATE NULL,
-    status          ENUM('ACTIVE','INACTIVE','EXPIRED') NOT NULL DEFAULT 'INACTIVE',
-    created_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    id                  BINARY(16) NOT NULL,
+    client_id           BINARY(16) NOT NULL,
+    plan_name           VARCHAR(80) NOT NULL DEFAULT 'Monthly Membership',
+    start_date          DATE NOT NULL,
+    end_date            DATE NOT NULL,
+    last_paid_at        DATE NULL,
+    status              ENUM('ACTIVE','INACTIVE','EXPIRED') NOT NULL DEFAULT 'INACTIVE',
+    delay_days          INT NOT NULL DEFAULT 0,
+    delay_payment_until DATE NULL,
+    delay_note          VARCHAR(255) NULL,
+    delayed_at          DATE NULL,
+    created_at          DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY ix_membership_client (client_id, end_date, status),
     CONSTRAINT fk_membership_client FOREIGN KEY (client_id) REFERENCES app_user(id) ON DELETE CASCADE
@@ -304,3 +310,49 @@ SET @sql_add_age := IF(@has_age_col = 0, 'ALTER TABLE app_user ADD COLUMN age IN
 PREPARE stmt_add_age FROM @sql_add_age;
 EXECUTE stmt_add_age;
 DEALLOCATE PREPARE stmt_add_age;
+
+-- Add workout_plan.category and client_membership delay payment columns (idempotent)
+SET @has_plan_cat := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'workout_plan' AND COLUMN_NAME = 'category'
+);
+SET @sql_add_plan_cat := IF(@has_plan_cat = 0, 'ALTER TABLE workout_plan ADD COLUMN category VARCHAR(80) NULL', 'SELECT 1');
+PREPARE stmt_add_plan_cat FROM @sql_add_plan_cat;
+EXECUTE stmt_add_plan_cat;
+DEALLOCATE PREPARE stmt_add_plan_cat;
+
+SET @has_delay_days := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'client_membership' AND COLUMN_NAME = 'delay_days'
+);
+SET @sql_add_delay_days := IF(@has_delay_days = 0, 'ALTER TABLE client_membership ADD COLUMN delay_days INT NOT NULL DEFAULT 0', 'SELECT 1');
+PREPARE stmt_add_delay_days FROM @sql_add_delay_days;
+EXECUTE stmt_add_delay_days;
+DEALLOCATE PREPARE stmt_add_delay_days;
+
+SET @has_delay_until := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'client_membership' AND COLUMN_NAME = 'delay_payment_until'
+);
+SET @sql_add_delay_until := IF(@has_delay_until = 0, 'ALTER TABLE client_membership ADD COLUMN delay_payment_until DATE NULL', 'SELECT 1');
+PREPARE stmt_add_delay_until FROM @sql_add_delay_until;
+EXECUTE stmt_add_delay_until;
+DEALLOCATE PREPARE stmt_add_delay_until;
+
+SET @has_delay_note := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'client_membership' AND COLUMN_NAME = 'delay_note'
+);
+SET @sql_add_delay_note := IF(@has_delay_note = 0, 'ALTER TABLE client_membership ADD COLUMN delay_note VARCHAR(255) NULL', 'SELECT 1');
+PREPARE stmt_add_delay_note FROM @sql_add_delay_note;
+EXECUTE stmt_add_delay_note;
+DEALLOCATE PREPARE stmt_add_delay_note;
+
+SET @has_delayed_at := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'client_membership' AND COLUMN_NAME = 'delayed_at'
+);
+SET @sql_add_delayed_at := IF(@has_delayed_at = 0, 'ALTER TABLE client_membership ADD COLUMN delayed_at DATE NULL', 'SELECT 1');
+PREPARE stmt_add_delayed_at FROM @sql_add_delayed_at;
+EXECUTE stmt_add_delayed_at;
+DEALLOCATE PREPARE stmt_add_delayed_at;

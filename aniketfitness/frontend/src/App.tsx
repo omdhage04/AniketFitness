@@ -4,6 +4,8 @@ import CompleteProfileScreen from "./CompleteProfileScreen";
 import Dashboard from "./Dashboard";
 import TrainerDashboard from "./TrainerDashboard";
 import WatchVideoScreen from "./WatchVideoScreen";
+import IosInstallSheet from "./components/IosInstallSheet";
+import { canShowIosInstallGuide } from "./utils/iosPwa";
 
 const THEME_KEY = "aniketfitness_theme";
 
@@ -48,6 +50,8 @@ export default function App() {
   });
   const [checkingSession, setCheckingSession] = useState(true);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [iosGuideAvailable, setIosGuideAvailable] = useState<boolean>(() => canShowIosInstallGuide());
+  const [showIosInstall, setShowIosInstall] = useState(false);
 
   const toggleDark = () => {
     setDark((prev) => {
@@ -63,8 +67,13 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    const bg = dark ? "#111315" : "#f3f5f8";
     document.documentElement.style.backgroundColor = dark ? "#07080a" : "#f3f5f8";
     document.body.style.backgroundColor = dark ? "#07080a" : "#f3f5f8";
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", bg);
+    }
   }, [dark]);
 
   useEffect(() => {
@@ -72,7 +81,11 @@ export default function App() {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
-    const onInstalled = () => setInstallPrompt(null);
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setIosGuideAvailable(false);
+      setShowIosInstall(false);
+    };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
@@ -81,8 +94,15 @@ export default function App() {
     };
   }, []);
 
+  const canInstallApp = Boolean(installPrompt) || iosGuideAvailable;
+
   const triggerInstall = async (): Promise<boolean> => {
-    if (!installPrompt) return false;
+    if (!installPrompt) {
+      if (iosGuideAvailable) {
+        setShowIosInstall(true);
+      }
+      return false;
+    }
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
     if (choice.outcome === "accepted") {
@@ -172,52 +192,59 @@ export default function App() {
   const isStaff = role === "TRAINER" || role === "ADMIN";
   const watchMatch = window.location.pathname.match(/^\/client\/watch\/([0-9a-fA-F-]+)$/);
 
-  return authenticated ? (
-    needsOnboarding ? (
-      <div className="route-stage route-stage--onboarding">
-        <CompleteProfileScreen
+  return (
+    <>
+      {authenticated ? (
+        needsOnboarding ? (
+          <div className="route-stage route-stage--onboarding">
+            <CompleteProfileScreen
+              dark={dark}
+              onToggleDark={toggleDark}
+              fullName={onboardingInfo.fullName}
+              email={onboardingInfo.email}
+              onCompleted={(redirect) => {
+                setNeedsOnboarding(false);
+                window.history.replaceState(null, "", redirect || "/client/dashboard");
+              }}
+            />
+          </div>
+        ) : watchMatch ? (
+          <div className="route-stage route-stage--dashboard">
+            <WatchVideoScreen shareId={watchMatch[1]} dark={dark} onToggleDark={toggleDark} />
+          </div>
+        ) : isStaff ? (
+          <div className="route-stage route-stage--dashboard">
+            <TrainerDashboard
+              dark={dark}
+              onToggleDark={toggleDark}
+              onLogout={handleUnauthenticated}
+              canInstall={canInstallApp}
+              onInstall={triggerInstall}
+            />
+          </div>
+        ) : (
+          <div className="route-stage route-stage--dashboard">
+            <Dashboard
+              dark={dark}
+              onToggleDark={toggleDark}
+              onLogout={handleUnauthenticated}
+              canInstall={canInstallApp}
+              onInstall={triggerInstall}
+            />
+          </div>
+        )
+      ) : (
+        <AuthApp
           dark={dark}
           onToggleDark={toggleDark}
-          fullName={onboardingInfo.fullName}
-          email={onboardingInfo.email}
-          onCompleted={(redirect) => {
-            setNeedsOnboarding(false);
-            window.history.replaceState(null, "", redirect || "/client/dashboard");
-          }}
-        />
-      </div>
-    ) : watchMatch ? (
-      <div className="route-stage route-stage--dashboard">
-        <WatchVideoScreen shareId={watchMatch[1]} dark={dark} onToggleDark={toggleDark} />
-      </div>
-    ) : isStaff ? (
-      <div className="route-stage route-stage--dashboard">
-        <TrainerDashboard
-          dark={dark}
-          onToggleDark={toggleDark}
-          onLogout={handleUnauthenticated}
-          canInstall={Boolean(installPrompt)}
+          onAuthenticated={finishAuthentication}
+          canInstall={canInstallApp}
           onInstall={triggerInstall}
         />
+      )}
+      <div className={dark ? "app dark" : "app light"}>
+        <IosInstallSheet open={showIosInstall} onClose={() => setShowIosInstall(false)} />
       </div>
-    ) : (
-      <div className="route-stage route-stage--dashboard">
-        <Dashboard
-          dark={dark}
-          onToggleDark={toggleDark}
-          onLogout={handleUnauthenticated}
-          canInstall={Boolean(installPrompt)}
-          onInstall={triggerInstall}
-        />
-      </div>
-    )
-  ) : (
-    <AuthApp
-      dark={dark}
-      onToggleDark={toggleDark}
-      onAuthenticated={finishAuthentication}
-      canInstall={Boolean(installPrompt)}
-      onInstall={triggerInstall}
-    />
+    </>
   );
 }

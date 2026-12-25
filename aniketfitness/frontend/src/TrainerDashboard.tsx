@@ -15,8 +15,18 @@ type ClientSummary = {
   activeOrMember?: boolean;
   totalSessions: number;
   membershipActive: boolean;
+  membershipState?: string;
+  membershipBadge?: string;
   membershipPlan: string;
   membershipDaysLeft: number;
+  inGracePeriod?: boolean;
+  overdueDays?: number;
+  graceDaysLeft?: number;
+  delayedPayment?: boolean;
+  delayDays?: number;
+  delayNote?: string;
+  delayUntil?: string;
+  graceEndDate?: string;
   latestReportNote?: string;
   latestReportDate?: string;
   reportCount?: number;
@@ -31,12 +41,14 @@ type ExerciseRow = {
   name: string;
   muscleGroup: string;
   equipment: string;
+  category?: string;
   photoUrl?: string | null;
 };
 
 type PlanRow = {
   id: string;
   title: string;
+  category?: string;
   notes: string;
   clientName: string;
   exerciseCount: number;
@@ -47,6 +59,7 @@ type ScheduleRow = {
   clientId: string;
   clientName: string;
   planTitle: string;
+  category?: string;
   dateLabel: string;
   timeLabel: string;
   durationMin: number;
@@ -87,9 +100,19 @@ type ClientDetail = {
   };
   membership: {
     active: boolean;
+    state?: string;
     planName: string;
+    badge?: string;
     validUntil: string;
+    graceEndDate?: string;
     daysLeft: number;
+    inGracePeriod?: boolean;
+    overdueDays?: number;
+    graceDaysLeft?: number;
+    delayedPayment?: boolean;
+    delayDays?: number;
+    delayNote?: string;
+    delayUntil?: string;
   };
   analytics: {
     totalSessions: number;
@@ -154,6 +177,8 @@ type TrainerDashboardData = {
     totalClients: number;
     assignedClients: number;
     activeMemberships: number;
+    delayedPayments?: number;
+    gracePeriodClients?: number;
     todaySessions: number;
     completedToday: number;
     totalPlans: number;
@@ -163,12 +188,35 @@ type TrainerDashboardData = {
   clients: ClientSummary[];
   exercises: ExerciseRow[];
   plans: PlanRow[];
+  workoutCategories?: string[];
   schedule: ScheduleRow[];
   recentSessions: RecentSessionRow[];
   videos: VideoRow[];
 };
 
-type TrainerModal = null | "schedule" | "plan" | "exercise" | "clientDetail" | "videoPlayer";
+type TrainerModal = null | "schedule" | "plan" | "exercise" | "clientDetail" | "videoPlayer" | "delayPayment";
+
+const MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Cardio", "Full Body"];
+const EQUIPMENT_OPTIONS = [
+  "Dumbbell",
+  "Barbell",
+  "Cable",
+  "Machine",
+  "Bodyweight",
+  "Kettlebell",
+  "Smith Machine",
+  "Resistance Band",
+  "Cardio Machine",
+];
+
+function formatWorkoutCategory(equipment?: string, muscleGroup?: string): string {
+  const eq = (equipment || "").trim();
+  const mg = (muscleGroup || "").trim();
+  if (eq && mg) {
+    return mg.toLowerCase().includes(eq.toLowerCase()) ? mg : `${eq} ${mg}`;
+  }
+  return mg || eq || "General";
+}
 
 const navItems = [
   { label: "Overview", icon: "home" },
@@ -258,6 +306,10 @@ export default function TrainerDashboard({
   const [clientSearch, setClientSearch] = useState("");
   const [clientFilter, setClientFilter] = useState<"active" | "all">("active");
   const [workoutsSubtab, setWorkoutsSubtab] = useState<"plans" | "exercises">("plans");
+  const [workoutCategoryFilter, setWorkoutCategoryFilter] = useState<string>("All");
+  const [scheduleCategoryFilter, setScheduleCategoryFilter] = useState<string>("All");
+  const [scheduleOnlyActiveClients, setScheduleOnlyActiveClients] = useState<boolean>(true);
+  const [planExCategoryFilter, setPlanExCategoryFilter] = useState<string>("All");
   const [scheduleMode, setScheduleMode] = useState<"nextDay" | "weekly">("nextDay");
   const [schedClientIds, setSchedClientIds] = useState<string[]>([]);
   const [weeklyDates, setWeeklyDates] = useState<string[]>(() => [getTomorrowIsoDate()]);
@@ -338,11 +390,17 @@ export default function TrainerDashboard({
   const [savingSched, setSavingSched] = useState(false);
 
   // Exercise form
-  const [exForm, setExForm] = useState({ name: "", muscleGroup: "Chest", equipment: "" });
+  const [exForm, setExForm] = useState({ name: "", muscleGroup: "Chest", equipment: "Dumbbell" });
   const [savingEx, setSavingEx] = useState(false);
 
   // Plan builder form
-  const [planForm, setPlanForm] = useState({ title: "", notes: "", clientId: "" });
+  const [planForm, setPlanForm] = useState({ title: "", category: "", notes: "", clientId: "" });
+
+  // Delay payment modal state
+  const [delayTarget, setDelayTarget] = useState<{ id: string; fullName: string } | null>(null);
+  const [delayDays, setDelayDays] = useState("5");
+  const [delayNote, setDelayNote] = useState("");
+  const [savingDelay, setSavingDelay] = useState(false);
   const [planExercises, setPlanExercises] = useState<
     { exerciseId: string; name: string; targetSets: string; targetReps: string; restSeconds: string; coachNotes: string }[]
   >([]);
@@ -452,6 +510,38 @@ export default function TrainerDashboard({
     }
   };
 
+  const openDelayPaymentModal = (clientId: string, fullName: string) => {
+    setDelayTarget({ id: clientId, fullName });
+    setDelayDays("5");
+    setDelayNote("");
+    setModal("delayPayment");
+  };
+
+  const handleDelayPaymentSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!delayTarget || savingDelay) return;
+    const parsedDays = parseInt(delayDays, 10);
+    if (!Number.isFinite(parsedDays) || parsedDays < 1 || parsedDays > 365) {
+      announce("Enter extension days between 1 and 365.");
+      return;
+    }
+    setSavingDelay(true);
+    try {
+      const res = await postJson(`/api/trainer/clients/${delayTarget.id}/membership`, {
+        action: "DELAY_PAYMENT",
+        days: parsedDays,
+        note: delayNote.trim(),
+      });
+      announce((res.message as string) || "Delay Payment extension saved.");
+      setModal(null);
+      await fetchDashboard();
+    } catch (err) {
+      announce(err instanceof Error ? err.message : "Could not extend membership.");
+    } finally {
+      setSavingDelay(false);
+    }
+  };
+
   const handleStaffAvatarUpload = async (file: File | null) => {
     if (!file) return;
     setUploadingAvatar(true);
@@ -484,7 +574,10 @@ export default function TrainerDashboard({
     if (savingEx) return;
     setSavingEx(true);
     try {
-      const res = await postJson("/api/trainer/exercises", exForm);
+      const res = await postJson("/api/trainer/exercises", {
+        ...exForm,
+        category: formatWorkoutCategory(exForm.equipment, exForm.muscleGroup),
+      });
       const createdId = res.id as string | undefined;
       if (createdId && exPhotoFile) {
         const csrfRes = await fetch("/auth/csrf-token", { credentials: "same-origin" });
@@ -501,7 +594,7 @@ export default function TrainerDashboard({
         }
       }
       announce((res.message as string) || "Exercise added");
-      setExForm({ name: "", muscleGroup: exForm.muscleGroup, equipment: "" });
+      setExForm({ name: "", muscleGroup: exForm.muscleGroup, equipment: exForm.equipment });
       setExPhotoFile(null);
       setModal(null);
       await fetchDashboard();
@@ -546,6 +639,7 @@ export default function TrainerDashboard({
     try {
       const payload = {
         title: planForm.title,
+        category: planForm.category.trim(),
         notes: planForm.notes,
         clientId: planForm.clientId || null,
         exercises: planExercises.map((ex) => ({
@@ -558,7 +652,7 @@ export default function TrainerDashboard({
       };
       const res = await postJson("/api/trainer/plans", payload);
       announce((res.message as string) || "Plan created");
-      setPlanForm({ title: "", notes: "", clientId: "" });
+      setPlanForm({ title: "", category: "", notes: "", clientId: "" });
       setPlanExercises([]);
       setModal(null);
       await fetchDashboard();
@@ -696,13 +790,39 @@ export default function TrainerDashboard({
   const todayPct = stats.todaySessions > 0 ? Math.round((stats.completedToday * 100) / stats.todaySessions) : 0;
   const compactRingCirc = 169.65;
   const compactRingOffset = compactRingCirc * (1 - Math.min(100, Math.max(0, todayPct)) / 100);
-  const activeClientsList = clients.filter((c) => Boolean(c.activeOrMember ?? (c.membershipActive || c.active30d)));
+  const activeClientsList = clients.filter((c) => Boolean(c.membershipActive));
   const baseClients = clientFilter === "active" ? activeClientsList : clients;
   const filteredClients = baseClients.filter(
     (c) =>
       c.fullName.toLowerCase().includes(clientSearch.toLowerCase()) ||
       c.email.toLowerCase().includes(clientSearch.toLowerCase())
   );
+  const categorySet = new Set<string>(data.workoutCategories || []);
+  for (const p of plans) {
+    if (p.category) categorySet.add(p.category);
+  }
+  for (const ex of exercises) {
+    const cat = ex.category || formatWorkoutCategory(ex.equipment, ex.muscleGroup);
+    if (cat) categorySet.add(cat);
+  }
+  const allCategories = ["All", ...Array.from(categorySet).sort((a, b) => a.localeCompare(b))];
+  const filteredPlans =
+    workoutCategoryFilter === "All"
+      ? plans
+      : plans.filter((p) => (p.category || "General") === workoutCategoryFilter);
+  const filteredExercises =
+    workoutCategoryFilter === "All"
+      ? exercises
+      : exercises.filter((ex) => (ex.category || formatWorkoutCategory(ex.equipment, ex.muscleGroup)) === workoutCategoryFilter);
+  const schedulePlans =
+    scheduleCategoryFilter === "All"
+      ? plans
+      : plans.filter((p) => (p.category || "General") === scheduleCategoryFilter);
+  const scheduleClients = scheduleOnlyActiveClients ? activeClientsList : clients;
+  const planPickerExercises =
+    planExCategoryFilter === "All"
+      ? exercises
+      : exercises.filter((ex) => (ex.category || formatWorkoutCategory(ex.equipment, ex.muscleGroup)) === planExCategoryFilter);
 
   return (
     <div className={dark ? "app dark" : "app light"}>
@@ -856,7 +976,7 @@ export default function TrainerDashboard({
                           <div>
                             <strong>{s.clientName}</strong>
                             <small>
-                              {s.planTitle} · {s.dateLabel} · {s.durationMin} min
+                              {s.planTitle}{s.category ? ` (${s.category})` : ""} · {s.dateLabel} · {s.durationMin} min
                             </small>
                           </div>
                           <span className={`status-dot-pill ${isDone ? "is-done" : "is-pending"}`}>
@@ -916,7 +1036,7 @@ export default function TrainerDashboard({
                 className={clientFilter === "active" ? "active" : ""}
                 onClick={() => setClientFilter("active")}
               >
-                Active 30d / Plan ({activeClientsList.length})
+                Active Members ({activeClientsList.length})
               </button>
               <button
                 type="button"
@@ -940,7 +1060,7 @@ export default function TrainerDashboard({
               <div className="empty-card">
                 <Icon name="users" size={30} />
                 <h3>No matching clients</h3>
-                <p>Clients active in the last 30 days or with an active membership will appear here.</p>
+                <p>Only clients with an active membership (including 2-day grace or Delay Payment) appear here.</p>
               </div>
             ) : (
               <div className="modal-list">
@@ -969,13 +1089,48 @@ export default function TrainerDashboard({
                         </small>
                         <small>
                           {c.totalSessions} workouts · {c.photoCount ?? 0} photos ·{" "}
-                          {c.membershipActive ? `${c.membershipPlan} (${c.membershipDaysLeft}d left)` : "No active plan"}
+                          {c.membershipActive
+                            ? c.inGracePeriod
+                              ? `${c.membershipPlan} · Overdue day ${c.overdueDays ?? 1}/2`
+                              : c.delayedPayment
+                              ? `Delay Payment (+${c.delayDays ?? 0}d until ${c.delayUntil})`
+                              : `${c.membershipPlan} (${c.membershipDaysLeft}d left + 2d grace)`
+                            : c.membershipState === "EXPIRED"
+                            ? "Expired"
+                            : "No active plan"}
                         </small>
                       </div>
-                      <span className={`pill ${c.membershipActive || c.active30d ? "pill-active" : ""}`}>
-                        {c.membershipActive ? "Active" : c.active30d ? "30d Active" : "Inactive"}
+                      <span
+                        className={`pill ${
+                          c.inGracePeriod
+                            ? "pill-overdue"
+                            : c.delayedPayment
+                            ? "pill-delay"
+                            : c.membershipActive
+                            ? "pill-active"
+                            : ""
+                        }`}
+                      >
+                        {c.inGracePeriod
+                          ? `Overdue ${c.overdueDays ?? 1}/2`
+                          : c.delayedPayment
+                          ? "Delay Payment"
+                          : c.membershipActive
+                          ? "Active"
+                          : c.membershipState === "EXPIRED"
+                          ? "Expired"
+                          : "Inactive"}
                       </span>
                     </div>
+
+                    {c.delayedPayment && c.delayNote && (
+                      <div className="client-report-note client-delay-note">
+                        <Icon name="calendar" size={14} />
+                        <span>
+                          <strong>Delay Payment:</strong> {c.delayNote}
+                        </span>
+                      </div>
+                    )}
 
                     {c.photoPreviews && c.photoPreviews.length > 0 && (
                       <div className="client-photo-strip" onClick={(e) => e.stopPropagation()}>
@@ -1015,6 +1170,12 @@ export default function TrainerDashboard({
                     <div className="trainer-card-actions" onClick={(e) => e.stopPropagation()}>
                       <button className="trainer-btn-primary" onClick={() => openScheduleModal(c.id)}>
                         Send Workout
+                      </button>
+                      <button
+                        className="trainer-btn-delay"
+                        onClick={() => openDelayPaymentModal(c.id, c.fullName)}
+                      >
+                        Delay Payment
                       </button>
                       {!c.assigned && (
                         <button className="trainer-btn-secondary" onClick={() => handleAssignClient(c.id)}>
@@ -1065,6 +1226,23 @@ export default function TrainerDashboard({
               </button>
             </div>
 
+            {allCategories.length > 1 && (
+              <div className="category-chip-bar" role="tablist" aria-label="Filter workouts by category">
+                {allCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={workoutCategoryFilter === cat}
+                    className={`category-chip ${workoutCategoryFilter === cat ? "is-active" : ""}`}
+                    onClick={() => setWorkoutCategoryFilter(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {workoutsSubtab === "plans" ? (
               <div className="modal-stack">
                 <button className="screen-primary" onClick={() => setModal("plan")}>
@@ -1074,19 +1252,22 @@ export default function TrainerDashboard({
                   <Icon name="arrow" size={18} />
                 </button>
 
-                {plans.length === 0 ? (
+                {filteredPlans.length === 0 ? (
                   <div className="empty-card">
                     <Icon name="clipboard" size={28} />
-                    <h3>No workouts yet</h3>
-                    <p>Add an exercise or build a workout above — then schedule it for clients.</p>
+                    <h3>No workouts{workoutCategoryFilter !== "All" ? ` in ${workoutCategoryFilter}` : " yet"}</h3>
+                    <p>Add an exercise or build a workout above — then schedule it by category for clients.</p>
                   </div>
                 ) : (
                   <div className="modal-list">
-                    {plans.map((p) => (
+                    {filteredPlans.map((p) => (
                       <div key={p.id} className="trainer-list-card">
                         <div className="modal-row-top">
                           <div>
-                            <strong>{p.title}</strong>
+                            <div className="title-with-chip">
+                              <strong>{p.title}</strong>
+                              {p.category && <span className="pill pill-cat">{p.category}</span>}
+                            </div>
                             <small>
                               {p.exerciseCount} exercise{p.exerciseCount === 1 ? "" : "s"} · {p.clientName}
                             </small>
@@ -1120,15 +1301,17 @@ export default function TrainerDashboard({
                   <Icon name="arrow" size={18} />
                 </button>
 
-                {exercises.length === 0 ? (
+                {filteredExercises.length === 0 ? (
                   <div className="empty-card">
                     <Icon name="dumbbell" size={28} />
-                    <h3>No exercises added yet</h3>
-                    <p>Add exercises like Incline Dumbbells with a photo so clients can view proper form.</p>
+                    <h3>No exercises{workoutCategoryFilter !== "All" ? ` in ${workoutCategoryFilter}` : " added yet"}</h3>
+                    <p>Add exercises like Incline Dumbbell Press (Dumbbell Chest) with a form photo.</p>
                   </div>
                 ) : (
                   <div className="modal-list">
-                    {exercises.map((ex) => (
+                    {filteredExercises.map((ex) => {
+                      const cat = ex.category || formatWorkoutCategory(ex.equipment, ex.muscleGroup);
+                      return (
                       <div key={ex.id} className="trainer-list-card modal-row-top">
                         <div className="trainer-video-head">
                           {ex.photoUrl && (
@@ -1149,7 +1332,7 @@ export default function TrainerDashboard({
                           </div>
                         </div>
                         <div className="modal-row-actions">
-                          <span className="pill">{ex.muscleGroup}</span>
+                          <span className="pill pill-cat">{cat}</span>
                           <button
                             className="icon-del"
                             onClick={() => handleDeleteExercise(ex.id)}
@@ -1160,7 +1343,8 @@ export default function TrainerDashboard({
                           </button>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1202,25 +1386,38 @@ export default function TrainerDashboard({
                   <span className="picker-label">
                     Select Clients ({schedClientIds.length} selected)
                   </span>
-                  {clients.length > 0 && (
+                  <div style={{ display: "flex", gap: 6 }}>
                     <button
                       type="button"
                       className="pill-link"
-                      onClick={() =>
-                        setSchedClientIds(
-                          schedClientIds.length === clients.length ? [] : clients.map((c) => c.id)
-                        )
-                      }
+                      onClick={() => setScheduleOnlyActiveClients((v) => !v)}
                     >
-                      {schedClientIds.length === clients.length ? "Clear All" : "Select All"}
+                      {scheduleOnlyActiveClients ? "Active Only" : "Showing All"}
                     </button>
-                  )}
+                    {scheduleClients.length > 0 && (
+                      <button
+                        type="button"
+                        className="pill-link"
+                        onClick={() =>
+                          setSchedClientIds(
+                            schedClientIds.length === scheduleClients.length ? [] : scheduleClients.map((c) => c.id)
+                          )
+                        }
+                      >
+                        {schedClientIds.length === scheduleClients.length ? "Clear" : "All"}
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {clients.length === 0 ? (
-                  <p className="muted-note">No clients registered yet.</p>
+                {scheduleClients.length === 0 ? (
+                  <p className="muted-note">
+                    {scheduleOnlyActiveClients
+                      ? "No active membership clients found. Toggle 'Active Only' to see all clients."
+                      : "No clients registered yet."}
+                  </p>
                 ) : (
                   <div className="picker-list">
-                    {clients.map((c) => {
+                    {scheduleClients.map((c) => {
                       const selected = schedClientIds.includes(c.id);
                       return (
                         <button
@@ -1238,7 +1435,13 @@ export default function TrainerDashboard({
                           </span>
                           <span className="picker-copy">
                             <strong>{c.fullName}</strong>
-                            <small>{c.email}</small>
+                            <small>
+                              {c.inGracePeriod
+                                ? `Overdue ${c.overdueDays ?? 1}/2`
+                                : c.delayedPayment
+                                ? `Delay Payment (+${c.delayDays ?? 0}d)`
+                                : c.email}
+                            </small>
                           </span>
                           <span className="picker-check">
                             <Icon name="check" size={14} />
@@ -1252,7 +1455,7 @@ export default function TrainerDashboard({
 
               <div className="picker-section">
                 <div className="modal-row-top">
-                  <span className="picker-label">Select Workout</span>
+                  <span className="picker-label">Select Workout (by Category)</span>
                   <button
                     type="button"
                     className="pill-link"
@@ -1264,9 +1467,25 @@ export default function TrainerDashboard({
                     + New Workout
                   </button>
                 </div>
-                {plans.length === 0 ? (
+                {allCategories.length > 1 && (
+                  <div className="category-chip-bar" style={{ marginBottom: 8 }}>
+                    {allCategories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`category-chip ${scheduleCategoryFilter === cat ? "is-active" : ""}`}
+                        onClick={() => setScheduleCategoryFilter(cat)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {schedulePlans.length === 0 ? (
                   <div className="picker-empty">
-                    <p className="muted-note">No workouts yet. Create a workout or exercise first.</p>
+                    <p className="muted-note">
+                      No workouts{scheduleCategoryFilter !== "All" ? ` in ${scheduleCategoryFilter}` : " yet"}. Create one first.
+                    </p>
                     <button
                       type="button"
                       className="trainer-btn-primary"
@@ -1277,7 +1496,7 @@ export default function TrainerDashboard({
                   </div>
                 ) : (
                   <div className="picker-list">
-                    {plans.map((p) => {
+                    {schedulePlans.map((p) => {
                       const selected = schedForm.planId === p.id;
                       return (
                         <button
@@ -1292,6 +1511,7 @@ export default function TrainerDashboard({
                           <span className="picker-copy">
                             <strong>{p.title}</strong>
                             <small>
+                              {p.category ? `${p.category} · ` : ""}
                               {p.exerciseCount} exercise{p.exerciseCount === 1 ? "" : "s"}
                               {p.notes ? ` · ${p.notes}` : ""}
                             </small>
@@ -1387,7 +1607,7 @@ export default function TrainerDashboard({
                         <div>
                           <strong>{s.clientName}</strong>
                           <small>
-                            {s.planTitle} · {s.dateLabel} · {s.durationMin} min
+                            {s.planTitle}{s.category ? ` (${s.category})` : ""} · {s.dateLabel} · {s.durationMin} min
                           </small>
                         </div>
                         <span className={`status-dot-pill ${isDone ? "is-done" : "is-pending"}`}>
@@ -1562,6 +1782,18 @@ export default function TrainerDashboard({
             </div>
 
             <div className="settings-card">
+              {canInstall && (
+                <button type="button" className="setting-row" onClick={() => onInstall()}>
+                  <span className="feature-icon">
+                    <Icon name="smartphone" size={20} />
+                  </span>
+                  <div>
+                    <strong>Install AniketFitness App</strong>
+                    <small>Add to your Home Screen for full-screen access</small>
+                  </div>
+                  <Icon name="arrow" size={17} />
+                </button>
+              )}
               <button className="setting-row" onClick={() => staffAvatarInputRef.current?.click()} disabled={uploadingAvatar}>
                 <span className="feature-icon">
                   <Icon name="user" size={20} />
@@ -1633,6 +1865,7 @@ export default function TrainerDashboard({
                   {modal === "schedule" && "Schedule Client Workout"}
                   {modal === "plan" && "Build Workout Plan"}
                   {modal === "exercise" && "Add Exercise"}
+                  {modal === "delayPayment" && "Delay Payment Extension"}
                   {modal === "clientDetail" && (clientDetail?.profile.fullName || "Client Analytics & Info")}
                   {modal === "videoPlayer" && (playingVideo?.title || "Video Preview")}
                 </h3>
@@ -1782,28 +2015,40 @@ export default function TrainerDashboard({
                         onChange={(e) => setExForm({ ...exForm, name: e.target.value })}
                       />
                     </label>
-                    <label className="form-field-stack">
-                      <span>Muscle Group</span>
-                      <select
-                        value={exForm.muscleGroup}
-                        onChange={(e) => setExForm({ ...exForm, muscleGroup: e.target.value })}
-                      >
-                        {["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Cardio", "Full Body"].map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="form-field-stack">
-                      <span>Equipment (optional)</span>
-                      <input
-                        type="text"
-                        placeholder="Barbell, Dumbbell, Cable..."
-                        value={exForm.equipment}
-                        onChange={(e) => setExForm({ ...exForm, equipment: e.target.value })}
-                      />
-                    </label>
+                    <div className="meas-grid">
+                      <label>
+                        <span>Muscle Group</span>
+                        <select
+                          value={exForm.muscleGroup}
+                          onChange={(e) => setExForm({ ...exForm, muscleGroup: e.target.value })}
+                        >
+                          {MUSCLE_GROUPS.map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        <span>Equipment</span>
+                        <select
+                          value={exForm.equipment}
+                          onChange={(e) => setExForm({ ...exForm, equipment: e.target.value })}
+                        >
+                          {EQUIPMENT_OPTIONS.map((eq) => (
+                            <option key={eq} value={eq}>
+                              {eq}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <div className="client-report-note">
+                      <Icon name="dumbbell" size={14} />
+                      <span>
+                        Auto Category: <strong>{formatWorkoutCategory(exForm.equipment, exForm.muscleGroup)}</strong>
+                      </span>
+                    </div>
                     <label className="form-field-stack">
                       <span>Exercise Form Photo (optional — visible to client)</span>
                       <input
@@ -1813,7 +2058,55 @@ export default function TrainerDashboard({
                       />
                     </label>
                     <button className="modal-submit" type="submit" disabled={savingEx}>
-                      {savingEx ? "Saving..." : "Add Exercise & Sync to Workouts"}
+                      {savingEx ? "Saving..." : "Add Exercise & Categorize"}
+                    </button>
+                  </form>
+                )}
+
+                {modal === "delayPayment" && delayTarget && (
+                  <form className="modal-form" onSubmit={handleDelayPaymentSubmit}>
+                    <div className="client-report-note client-delay-note">
+                      <Icon name="calendar" size={15} />
+                      <span>
+                        Extend membership for <strong>{delayTarget.fullName}</strong> as <strong>Delay Payment</strong>.
+                        The client will see the Delay Payment badge &amp; extended deadline (+2 overdue grace days after it).
+                      </span>
+                    </div>
+                    <label className="form-field-stack">
+                      <span>Extension Days (Admin choice)</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="365"
+                        required
+                        value={delayDays}
+                        onChange={(e) => setDelayDays(e.target.value)}
+                      />
+                    </label>
+                    <div className="preset-chips">
+                      {["2", "3", "5", "7", "14"].map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          className={`preset-chip ${delayDays === d ? "active" : ""}`}
+                          onClick={() => setDelayDays(d)}
+                        >
+                          +{d} days
+                        </button>
+                      ))}
+                    </div>
+                    <label className="form-field-stack">
+                      <span>Note for Client (optional)</span>
+                      <input
+                        type="text"
+                        maxLength={255}
+                        placeholder="e.g. Payment promised on Friday via UPI"
+                        value={delayNote}
+                        onChange={(e) => setDelayNote(e.target.value)}
+                      />
+                    </label>
+                    <button className="modal-submit" type="submit" disabled={savingDelay}>
+                      {savingDelay ? "Saving Extension..." : `Save Delay Payment (+${delayDays || 0} days)`}
                     </button>
                   </form>
                 )}
@@ -1825,9 +2118,18 @@ export default function TrainerDashboard({
                       <input
                         type="text"
                         required
-                        placeholder="e.g. Push Day — Hypertrophy"
+                        placeholder="e.g. Dumbbell Chest Hypertrophy"
                         value={planForm.title}
                         onChange={(e) => setPlanForm({ ...planForm, title: e.target.value })}
+                      />
+                    </label>
+                    <label className="form-field-stack">
+                      <span>Workout Category (e.g. Dumbbell Chest, Barbell Back)</span>
+                      <input
+                        type="text"
+                        placeholder="Auto-detected from exercises if left blank"
+                        value={planForm.category}
+                        onChange={(e) => setPlanForm({ ...planForm, category: e.target.value })}
                       />
                     </label>
                     <label className="form-field-stack">
@@ -1854,14 +2156,35 @@ export default function TrainerDashboard({
                       />
                     </label>
 
+                    {allCategories.length > 1 && (
+                      <div className="category-chip-bar">
+                        {allCategories.map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            className={`category-chip ${planExCategoryFilter === cat ? "is-active" : ""}`}
+                            onClick={() => {
+                              setPlanExCategoryFilter(cat);
+                              const match = cat === "All"
+                                ? exercises[0]
+                                : exercises.find((ex) => (ex.category || formatWorkoutCategory(ex.equipment, ex.muscleGroup)) === cat);
+                              if (match) setSelectedExId(match.id);
+                            }}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="trainer-plan-adder">
                       <select value={selectedExId} onChange={(e) => setSelectedExId(e.target.value)}>
-                        {exercises.length === 0 ? (
-                          <option value="">Add exercises first</option>
+                        {planPickerExercises.length === 0 ? (
+                          <option value="">No exercises in this category</option>
                         ) : (
-                          exercises.map((ex) => (
+                          planPickerExercises.map((ex) => (
                             <option key={ex.id} value={ex.id}>
-                              {ex.name} ({ex.muscleGroup})
+                              {ex.name} ({ex.category || formatWorkoutCategory(ex.equipment, ex.muscleGroup)})
                             </option>
                           ))
                         )}
@@ -1947,11 +2270,38 @@ export default function TrainerDashboard({
                       <div className="modal-item">
                         <div className="modal-row-top">
                           <strong>{clientDetail.profile.memberCode}</strong>
-                          <span className={`pill ${clientDetail.membership.active ? "pill-active" : ""}`}>
-                            {clientDetail.membership.active ? clientDetail.membership.planName : "Inactive"}
+                          <span
+                            className={`pill ${
+                              clientDetail.membership.inGracePeriod
+                                ? "pill-overdue"
+                                : clientDetail.membership.delayedPayment
+                                ? "pill-delay"
+                                : clientDetail.membership.active
+                                ? "pill-active"
+                                : ""
+                            }`}
+                          >
+                            {clientDetail.membership.badge || (clientDetail.membership.active ? clientDetail.membership.planName : "Inactive")}
                           </span>
                         </div>
                         <p>{clientDetail.profile.email}</p>
+                        {clientDetail.membership.validUntil && clientDetail.membership.validUntil !== "—" && (
+                          <small>
+                            Valid until: {clientDetail.membership.validUntil}
+                            {clientDetail.membership.graceEndDate && clientDetail.membership.graceEndDate !== "—"
+                              ? ` (+2d overdue grace until ${clientDetail.membership.graceEndDate})`
+                              : ""}
+                          </small>
+                        )}
+                        {clientDetail.membership.delayedPayment && (
+                          <div className="client-report-note client-delay-note" style={{ marginTop: 6 }}>
+                            <Icon name="calendar" size={14} />
+                            <span>
+                              <strong>Delay Payment (+{clientDetail.membership.delayDays ?? 0}d)</strong>
+                              {clientDetail.membership.delayNote ? `: ${clientDetail.membership.delayNote}` : " active"}
+                            </span>
+                          </div>
+                        )}
                         {clientDetail.profile.phone && <small>Phone: {clientDetail.profile.phone}</small>}
                         <small>
                           {[
@@ -1979,6 +2329,13 @@ export default function TrainerDashboard({
                             }
                           >
                             {clientDetail.membership.active ? "Deactivate Plan" : "Activate 30d Plan"}
+                          </button>
+                          <button
+                            onClick={() =>
+                              openDelayPaymentModal(clientDetail.profile.id, clientDetail.profile.fullName)
+                            }
+                          >
+                            Delay Payment
                           </button>
                           <button onClick={() => openScheduleModal(clientDetail.profile.id)}>
                             Send Workout

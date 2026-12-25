@@ -1850,3 +1850,12 @@
     clip-path: none !important;
   }
 }
+
+/* iOS Safari: prevent viewport auto-zoom when tapping auth inputs */
+@supports (-webkit-touch-callout: none) {
+  .auth-app input:not([type="checkbox"]):not([type="radio"]),
+  .auth-app textarea,
+  .auth-app select {
+    font-size: 16px !important;
+  }
+}

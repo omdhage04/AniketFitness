@@ -1,6 +1,7 @@
 package com.aniket.aniketfitness.Controller;
 
 import com.aniket.aniketfitness.Service.FileCompressionService;
+import com.aniket.aniketfitness.Service.MembershipStatusService;
 import com.aniket.aniketfitness.Service.TrainerQueryService;
 import com.aniket.aniketfitness.Service.VideoService;
 import com.aniket.aniketfitness.Service.WebPushService;
@@ -34,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -144,10 +146,24 @@ public class TrainerApiController {
             .filter(s -> isTrue(s.get("isToday")) && "PRESENT".equals(s.get("status")))
             .count();
 
+        long delayedPaymentCount = clients.stream().filter(c -> Boolean.TRUE.equals(c.get("delayedPayment"))).count();
+        long gracePeriodCount = clients.stream().filter(c -> Boolean.TRUE.equals(c.get("inGracePeriod"))).count();
+        TreeSet<String> categorySet = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Map<String, Object> p : plans) {
+            Object cat = p.get("category");
+            if (cat != null && !String.valueOf(cat).isBlank()) categorySet.add(String.valueOf(cat).trim());
+        }
+        for (Map<String, Object> e : exercises) {
+            Object cat = e.get("category");
+            if (cat != null && !String.valueOf(cat).isBlank()) categorySet.add(String.valueOf(cat).trim());
+        }
+
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalClients", clients.size());
         stats.put("assignedClients", assignedCount);
         stats.put("activeMemberships", activeMembershipCount);
+        stats.put("delayedPayments", delayedPaymentCount);
+        stats.put("gracePeriodClients", gracePeriodCount);
         stats.put("todaySessions", todaySessionCount);
         stats.put("completedToday", completedTodayCount);
         stats.put("totalPlans", plans.size());
@@ -161,6 +177,7 @@ public class TrainerApiController {
         response.put("clients", clients);
         response.put("exercises", exercises);
         response.put("plans", plans);
+        response.put("workoutCategories", new ArrayList<>(categorySet));
         response.put("schedule", schedule);
         response.put("recentSessions", recentSessions);
         response.put("videos", videos);
@@ -207,12 +224,7 @@ public class TrainerApiController {
         } catch (DataAccessException ignored) { }
 
         Membership m = memberships.findTopByClientIdOrderByEndDateDesc(clientId).orElse(null);
-        boolean active = m != null && m.getStatus() == Membership.Status.ACTIVE && !m.getEndDate().isBefore(today);
-        Map<String, Object> membershipMap = new HashMap<>();
-        membershipMap.put("active", active);
-        membershipMap.put("planName", active ? m.getPlanName() : "No Active Plan");
-        membershipMap.put("validUntil", m != null && m.getEndDate() != null ? FULL_DATE.format(m.getEndDate()) : "—");
-        membershipMap.put("daysLeft", active ? ChronoUnit.DAYS.between(today, m.getEndDate()) : 0);
+        Map<String, Object> membershipMap = MembershipStatusService.evaluate(m, today).toTrainerDetailMap();
 
         List<BodyMeasurement> allMeas = measurements.findByClientIdOrderByMeasuredAtDesc(clientId);
         List<Map<String, Object>> measList = new ArrayList<>();
@@ -399,16 +411,92 @@ public class TrainerApiController {
             return ResponseEntity.badRequest().body(Map.of("message", "Client account not found."));
         }
 
-        String action = body != null && body.get("action") != null ? String.valueOf(body.get("action")) : "ACTIVATE";
+        String action = body != null && body.get("action") != null
+            ? String.valueOf(body.get("action")).trim().toUpperCase(Locale.ROOT)
+            : "ACTIVATE";
         LocalDate today = LocalDate.now(IST);
 
-        if ("DEACTIVATE".equalsIgnoreCase(action)) {
+        if ("DEACTIVATE".equals(action)) {
             Membership current = memberships.findTopByClientIdOrderByEndDateDesc(clientId).orElse(null);
             if (current != null) {
                 current.setStatus(Membership.Status.INACTIVE);
+                current.setDelayDays(0);
+                current.setDelayPaymentUntil(null);
+                current.setDelayNote(null);
+                current.setDelayedAt(null);
                 memberships.save(current);
             }
             return ResponseEntity.ok(Map.of("message", "Membership deactivated for " + client.getFullName()));
+        }
+
+        if ("DELAY_PAYMENT".equals(action)) {
+            int delayDays;
+            try {
+                delayDays = body != null && body.get("days") != null
+                    ? Integer.parseInt(String.valueOf(body.get("days")).trim())
+                    : 0;
+            } catch (NumberFormatException ex) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Enter a valid number of days to extend."));
+            }
+            if (delayDays < 1 || delayDays > 365) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Extension days must be between 1 and 365."));
+            }
+            String delayNote = body != null && body.get("note") != null
+                ? String.valueOf(body.get("note")).trim()
+                : "";
+            if (delayNote.length() > 255) {
+                delayNote = delayNote.substring(0, 255);
+            }
+
+            Membership m = memberships.findTopByClientIdOrderByEndDateDesc(clientId).orElse(new Membership());
+            m.setClientId(clientId);
+            if (m.getPlanName() == null || m.getPlanName().isBlank()) {
+                m.setPlanName("Monthly Membership");
+            }
+            if (m.getStartDate() == null) {
+                m.setStartDate(today);
+            }
+            if (m.getEndDate() == null) {
+                m.setEndDate(today);
+            }
+            LocalDate currentEffectiveEnd = (m.getDelayPaymentUntil() != null && m.getDelayPaymentUntil().isAfter(m.getEndDate()))
+                ? m.getDelayPaymentUntil()
+                : m.getEndDate();
+            LocalDate baseDate = currentEffectiveEnd.isAfter(today) ? currentEffectiveEnd : today;
+            LocalDate extendedUntil = baseDate.plusDays(delayDays);
+
+            m.setStatus(Membership.Status.ACTIVE);
+            m.setDelayDays(m.getDelayDays() + delayDays);
+            m.setDelayPaymentUntil(extendedUntil);
+            m.setDelayedAt(today);
+            if (!delayNote.isEmpty()) {
+                m.setDelayNote(delayNote);
+            }
+            memberships.save(m);
+
+            String pushTitle = "Delay Payment Extension (" + delayDays + " day" + (delayDays == 1 ? "" : "s") + ")";
+            String pushBody = "Your membership was extended under Delay Payment until "
+                + FULL_DATE.format(extendedUntil)
+                + (delayNote.isEmpty() ? "" : " — " + delayNote)
+                + ". Please complete payment.";
+            try {
+                jdbc.update(
+                    "INSERT INTO app_notification (id, user_id, kind, title, body, target_url) VALUES (?, ?, 'SYSTEM', ?, ?, ?)",
+                    toBytes(UUID.randomUUID()),
+                    toBytes(clientId),
+                    pushTitle,
+                    pushBody,
+                    "/client/profile"
+                );
+                webPushService.sendToUser(clientId, pushTitle, pushBody, "/client/profile");
+            } catch (DataAccessException ignored) { }
+
+            return ResponseEntity.ok(Map.of(
+                "message", "Delay Payment extended by " + delayDays + " day" + (delayDays == 1 ? "" : "s")
+                    + " for " + client.getFullName() + " (until " + FULL_DATE.format(extendedUntil) + ")",
+                "delayUntil", FULL_DATE.format(extendedUntil),
+                "delayDays", m.getDelayDays()
+            ));
         }
 
         int days = 30;
@@ -424,16 +512,24 @@ public class TrainerApiController {
         Membership m = memberships.findTopByClientIdOrderByEndDateDesc(clientId).orElse(new Membership());
         m.setClientId(clientId);
         m.setPlanName(planName);
-        LocalDate start = (m.getStatus() == Membership.Status.ACTIVE && m.getEndDate() != null && !m.getEndDate().isBefore(today))
+        boolean currentlyActive = m.getStatus() == Membership.Status.ACTIVE
+            && m.getEndDate() != null
+            && !m.getEndDate().plusDays(MembershipStatusService.GRACE_DAYS).isBefore(today);
+        LocalDate start = currentlyActive && m.getEndDate().isAfter(today)
             ? m.getStartDate()
             : today;
-        LocalDate end = (m.getStatus() == Membership.Status.ACTIVE && m.getEndDate() != null && !m.getEndDate().isBefore(today))
+        LocalDate end = currentlyActive && m.getEndDate().isAfter(today)
             ? m.getEndDate().plusDays(days)
             : today.plusDays(days);
         m.setStartDate(start);
         m.setEndDate(end);
         m.setLastPaidAt(today);
         m.setStatus(Membership.Status.ACTIVE);
+        // Normal renewal/activation clears any previous Delay Payment state
+        m.setDelayDays(0);
+        m.setDelayPaymentUntil(null);
+        m.setDelayNote(null);
+        m.setDelayedAt(null);
         memberships.save(m);
 
         try {
@@ -442,7 +538,8 @@ public class TrainerApiController {
                 toBytes(UUID.randomUUID()),
                 toBytes(clientId),
                 "Membership Activated",
-                planName + " active until " + FULL_DATE.format(end),
+                planName + " active until " + FULL_DATE.format(end)
+                    + " (+" + MembershipStatusService.GRACE_DAYS + " overdue grace days)",
                 "/client/profile"
             );
         } catch (DataAccessException ignored) { }
@@ -478,12 +575,17 @@ public class TrainerApiController {
                 exBytes, name, muscleGroup, equipment.isEmpty() ? null : equipment, staffBytes
             );
 
-            // Also create a matching ready-to-schedule workout plan so it appears in Workout Plan lists
+            // Also create a matching ready-to-schedule workout plan categorized by equipment + muscle group
+            String category = body != null && body.get("category") != null && !body.get("category").trim().isEmpty()
+                ? body.get("category").trim()
+                : MembershipStatusService.buildWorkoutCategory(equipment, muscleGroup);
+            if (category.length() > 80) category = category.substring(0, 80);
+
             UUID planId = UUID.randomUUID();
             byte[] planBytes = toBytes(planId);
             jdbc.update(
-                "INSERT INTO workout_plan (id, trainer_id, client_id, title, notes, is_template, is_active) VALUES (?, ?, NULL, ?, ?, TRUE, TRUE)",
-                planBytes, staffBytes, name, muscleGroup + (equipment.isEmpty() ? "" : " · " + equipment)
+                "INSERT INTO workout_plan (id, trainer_id, client_id, title, category, notes, is_template, is_active) VALUES (?, ?, NULL, ?, ?, ?, TRUE, TRUE)",
+                planBytes, staffBytes, name, category, muscleGroup + (equipment.isEmpty() ? "" : " · " + equipment)
             );
             jdbc.update(
                 "INSERT INTO workout_plan_exercise (id, plan_id, exercise_id, sort_order, target_sets, target_reps, rest_seconds) " +
@@ -492,9 +594,10 @@ public class TrainerApiController {
             );
 
             return ResponseEntity.ok(Map.of(
-                "message", "Exercise added & added to Workout Plans: " + name,
+                "message", "Exercise added & categorized as " + category + ": " + name,
                 "id", id.toString(),
-                "planId", planId.toString()
+                "planId", planId.toString(),
+                "category", category
             ));
         } catch (DataAccessException ex) {
             return ResponseEntity.badRequest().body(Map.of("message", "Exercise already exists in that muscle group."));
@@ -641,12 +744,35 @@ public class TrainerApiController {
         byte[] planBytes = toBytes(planId);
         byte[] clientBytes = parseUuidBytes(payload.clientId());
 
+        String planCategory = payload.category() != null ? payload.category().trim() : "";
+        if (planCategory.isEmpty()) {
+            // Auto-derive category from the first exercise (e.g. "Dumbbell Chest")
+            for (PlanExerciseInput ex : payload.exercises()) {
+                byte[] exBytes = parseUuidBytes(ex.exerciseId());
+                if (exBytes == null) continue;
+                try {
+                    List<Map<String, Object>> exRows = jdbc.queryForList(
+                        "SELECT muscle_group, COALESCE(equipment, '') AS equipment FROM exercise WHERE id = ? LIMIT 1",
+                        exBytes
+                    );
+                    if (!exRows.isEmpty()) {
+                        String mg = exRows.get(0).get("muscle_group") != null ? String.valueOf(exRows.get(0).get("muscle_group")) : "";
+                        String eq = exRows.get(0).get("equipment") != null ? String.valueOf(exRows.get(0).get("equipment")) : "";
+                        planCategory = MembershipStatusService.buildWorkoutCategory(eq, mg);
+                        break;
+                    }
+                } catch (DataAccessException ignored) { }
+            }
+        }
+        if (planCategory.length() > 80) planCategory = planCategory.substring(0, 80);
+
         jdbc.update(
-            "INSERT INTO workout_plan (id, trainer_id, client_id, title, notes, is_template, is_active) VALUES (?, ?, ?, ?, ?, ?, TRUE)",
+            "INSERT INTO workout_plan (id, trainer_id, client_id, title, category, notes, is_template, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)",
             planBytes,
             toBytes(staff.getId()),
             clientBytes,
             payload.title().trim(),
+            planCategory.isEmpty() ? null : planCategory,
             payload.notes() != null && !payload.notes().isBlank() ? payload.notes().trim() : null,
             clientBytes == null
         );
@@ -954,6 +1080,6 @@ public class TrainerApiController {
         return buf.array();
     }
 
-    public record CreatePlanRequest(String title, String notes, String clientId, List<PlanExerciseInput> exercises) { }
+    public record CreatePlanRequest(String title, String category, String notes, String clientId, List<PlanExerciseInput> exercises) { }
     public record PlanExerciseInput(String exerciseId, int targetSets, String targetReps, int restSeconds, String coachNotes) { }
 }
