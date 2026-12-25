@@ -60,7 +60,17 @@ public class TrainerQueryService {
                 "COALESCE(cp.medical_notes, '') AS medicalNotes, COALESCE(cp.sex, '') AS sex, " +
                 "EXISTS(SELECT 1 FROM trainer_client tc WHERE tc.trainer_id = ? AND tc.client_id = u.id AND tc.status = 'ACTIVE') AS assigned, " +
                 "EXISTS(SELECT 1 FROM workout_session ws30 WHERE ws30.client_id = u.id AND ws30.started_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)) AS active30d, " +
-                "(SELECT COUNT(*) FROM workout_session ws WHERE ws.client_id = u.id) AS totalSessions " +
+                "(SELECT COUNT(*) FROM workout_session ws WHERE ws.client_id = u.id) AS totalSessions, " +
+                "COALESCE(" +
+                "  (SELECT COALESCE(wp.title, 'Workout Session') FROM workout_session ws2 LEFT JOIN workout_plan wp ON wp.id = ws2.plan_id WHERE ws2.client_id = u.id ORDER BY ws2.started_at DESC LIMIT 1), " +
+                "  (SELECT COALESCE(wp.title, 'Assigned Workout') FROM workout_schedule wsch LEFT JOIN workout_plan wp ON wp.id = wsch.plan_id WHERE wsch.client_id = u.id ORDER BY wsch.scheduled_at DESC LIMIT 1), " +
+                "  ''" +
+                ") AS lastWorkoutTitle, " +
+                "COALESCE(" +
+                "  (SELECT DATE_FORMAT(ws2.started_at, '%d %b') FROM workout_session ws2 WHERE ws2.client_id = u.id ORDER BY ws2.started_at DESC LIMIT 1), " +
+                "  (SELECT DATE_FORMAT(wsch.scheduled_at, '%d %b') FROM workout_schedule wsch WHERE wsch.client_id = u.id ORDER BY wsch.scheduled_at DESC LIMIT 1), " +
+                "  ''" +
+                ") AS lastWorkoutDate " +
                 "FROM app_user u " +
                 "LEFT JOIN client_profile cp ON cp.user_id = u.id " +
                 "WHERE u.role = 'CLIENT' AND u.status = 'ACTIVE' AND u.deleted_at IS NULL " +
@@ -141,7 +151,8 @@ public class TrainerQueryService {
                 String muscleGroup = row.get("muscleGroup") != null ? String.valueOf(row.get("muscleGroup")) : "";
                 String equipment = row.get("equipment") != null ? String.valueOf(row.get("equipment")) : "";
                 row.put("category", MembershipStatusService.buildWorkoutCategory(equipment, muscleGroup));
-                row.put("photoUrl", resolveExercisePhotoUrl(id));
+                String name = row.get("name") != null ? String.valueOf(row.get("name")) : "";
+                row.put("photoUrl", resolveExercisePhotoUrl(id, name));
             }
             return rows;
         } catch (DataAccessException ex) {
@@ -156,13 +167,15 @@ public class TrainerQueryService {
                 "COALESCE(wp.category, '') AS category, " +
                 "COALESCE(u.display_name, 'Template') AS clientName, " +
                 "(SELECT COUNT(*) FROM workout_plan_exercise wpe WHERE wpe.plan_id = wp.id) AS exerciseCount, " +
+                "(SELECT BIN_TO_UUID(wpe.exercise_id) FROM workout_plan_exercise wpe WHERE wpe.plan_id = wp.id ORDER BY wpe.sort_order ASC LIMIT 1) AS firstExerciseId, " +
+                "(SELECT e.name FROM workout_plan_exercise wpe JOIN exercise e ON e.id = wpe.exercise_id WHERE wpe.plan_id = wp.id ORDER BY wpe.sort_order ASC LIMIT 1) AS firstExerciseName, " +
                 "(SELECT e.muscle_group FROM workout_plan_exercise wpe JOIN exercise e ON e.id = wpe.exercise_id WHERE wpe.plan_id = wp.id ORDER BY wpe.sort_order ASC LIMIT 1) AS firstMuscle, " +
                 "(SELECT COALESCE(e.equipment, '') FROM workout_plan_exercise wpe JOIN exercise e ON e.id = wpe.exercise_id WHERE wpe.plan_id = wp.id ORDER BY wpe.sort_order ASC LIMIT 1) AS firstEquipment ";
             String sql = staff.getRole() == User.Role.ADMIN
                 ? selectCols + "FROM workout_plan wp LEFT JOIN app_user u ON u.id = wp.client_id " +
                   "WHERE wp.is_active = TRUE ORDER BY wp.updated_at DESC"
                 : selectCols + "FROM workout_plan wp LEFT JOIN app_user u ON u.id = wp.client_id " +
-                  "WHERE wp.trainer_id = ? AND wp.is_active = TRUE ORDER BY wp.updated_at DESC";
+                  "WHERE (wp.trainer_id = ? OR wp.client_id IS NULL) AND wp.is_active = TRUE ORDER BY wp.updated_at DESC";
             List<Map<String, Object>> rows = staff.getRole() == User.Role.ADMIN
                 ? jdbc.queryForList(sql)
                 : jdbc.queryForList(sql, staffBytes);
@@ -174,6 +187,10 @@ public class TrainerQueryService {
                     cat = MembershipStatusService.buildWorkoutCategory(fe, fm);
                 }
                 row.put("category", cat);
+                String fExId = row.get("firstExerciseId") != null ? String.valueOf(row.get("firstExerciseId")) : "";
+                String fExName = row.get("firstExerciseName") != null ? String.valueOf(row.get("firstExerciseName")) : "";
+                String title = row.get("title") != null ? String.valueOf(row.get("title")) : "";
+                row.put("photoUrl", resolveExercisePhotoUrl(fExId, !fExName.isEmpty() ? fExName : title));
             }
             return rows;
         } catch (DataAccessException ex) {
@@ -278,16 +295,37 @@ public class TrainerQueryService {
     }
 
     public static String resolveExercisePhotoUrl(String exerciseId) {
-        try {
-            Path dir = FileSecurityUtil.resolveContainedPath(EXERCISE_ROOT, EXERCISE_ROOT.resolve(exerciseId));
-            if (!Files.isDirectory(dir)) return null;
-            try (var stream = Files.list(dir)) {
-                Path file = stream.filter(Files::isRegularFile).findFirst().orElse(null);
-                if (file == null) return null;
-                return "/api/client/exercises/" + exerciseId + "/photo?v=" + Files.getLastModifiedTime(file).toMillis();
-            }
-        } catch (IOException | SecurityException ex) {
-            return null;
+        return resolveExercisePhotoUrl(exerciseId, "");
+    }
+
+    public static String resolveExercisePhotoUrl(String exerciseId, String exerciseName) {
+        if (exerciseId != null && !exerciseId.isBlank()) {
+            try {
+                Path dir = FileSecurityUtil.resolveContainedPath(EXERCISE_ROOT, EXERCISE_ROOT.resolve(exerciseId));
+                if (Files.isDirectory(dir)) {
+                    try (var stream = Files.list(dir)) {
+                        Path file = stream.filter(Files::isRegularFile).findFirst().orElse(null);
+                        if (file != null) {
+                            return "/api/client/exercises/" + exerciseId + "/photo?v=" + Files.getLastModifiedTime(file).toMillis();
+                        }
+                    }
+                }
+            } catch (IOException | SecurityException ignored) { }
         }
+        String key = exerciseName == null ? "" : exerciseName.trim().toLowerCase(Locale.ROOT);
+        if (key.contains("incline") && key.contains("dumbbell")) return "/workouts/incline-dumbbell-press.jpg";
+        if (key.contains("flat") && key.contains("dumbbell")) return "/workouts/flat-dumbbell-press.jpg";
+        if (key.contains("dumbbell") && key.contains("press") && !key.contains("shoulder")) return "/workouts/flat-dumbbell-press.jpg";
+        if (key.contains("bench press")) return "/workouts/barbell-bench-press.jpg";
+        if (key.contains("lat pulldown")) return "/workouts/lat-pulldown.jpg";
+        if (key.contains("cable row")) return "/workouts/seated-cable-row.jpg";
+        if (key.contains("shoulder press")) return "/workouts/dumbbell-shoulder-press.jpg";
+        if (key.contains("lateral raise")) return "/workouts/lateral-raises.jpg";
+        if (key.contains("bicep") || key.contains("curl")) return "/workouts/bicep-curl.jpg";
+        if (key.contains("tricep") || key.contains("pushdown")) return "/workouts/tricep-pushdown.jpg";
+        if (key.contains("squat")) return "/workouts/barbell-squat.jpg";
+        if (key.contains("leg press")) return "/workouts/leg-press.jpg";
+        if (key.contains("crunch") || key.contains("plank")) return "/workouts/cable-crunch.jpg";
+        return null;
     }
 }

@@ -49,6 +49,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -363,11 +364,18 @@ public class TrainerApiController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         if (!Files.exists(path)) return ResponseEntity.notFound().build();
+        String safeMime = asset.getMimeType() != null ? asset.getMimeType().toLowerCase(Locale.ROOT) : "";
+        boolean safeInline = safeMime.equals("application/pdf") || safeMime.equals("image/jpeg")
+            || safeMime.equals("image/png") || safeMime.equals("image/webp") || safeMime.equals("image/gif");
         MediaType type = MediaType.APPLICATION_OCTET_STREAM;
-        try { type = MediaType.parseMediaType(asset.getMimeType()); } catch (Exception ignored) { }
+        if (safeInline) {
+            try { type = MediaType.parseMediaType(safeMime); } catch (Exception ignored) { }
+        }
+        String safeFile = (asset.getOriginalName() == null ? "file" : asset.getOriginalName())
+            .replaceAll("[^a-zA-Z0-9._-]", "_");
         return ResponseEntity.ok()
             .contentType(type)
-            .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + (asset.getOriginalName() == null ? "file" : asset.getOriginalName()) + "\"")
+            .header(HttpHeaders.CONTENT_DISPOSITION, (safeInline ? "inline" : "attachment") + "; filename=\"" + safeFile + "\"")
             .body(new FileSystemResource(path));
     }
 
@@ -655,6 +663,14 @@ public class TrainerApiController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Trainer authorization required."));
         }
         try {
+            Integer exists = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM exercise WHERE id = ? AND is_active = TRUE",
+                Integer.class,
+                toBytes(exerciseId)
+            );
+            if (exists == null || exists == 0) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Exercise not found."));
+            }
             String validationError = FileSecurityUtil.validateUpload(file, false);
             if (validationError != null) {
                 return ResponseEntity.badRequest().body(Map.of("message", validationError));
@@ -797,6 +813,94 @@ public class TrainerApiController {
         return ResponseEntity.ok(Map.of("message", "Workout plan created: " + payload.title().trim(), "planId", planId.toString()));
     }
 
+    @GetMapping("/plans/{planId}")
+    public ResponseEntity<Map<String, Object>> getPlanDetails(
+        @PathVariable UUID planId,
+        HttpServletRequest request
+    ) {
+        User staff = requireStaff(request);
+        if (staff == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Trainer authorization required."));
+        }
+        byte[] planBytes = toBytes(planId);
+        List<Map<String, Object>> plans = staff.getRole() == User.Role.ADMIN
+            ? jdbc.queryForList(
+                "SELECT BIN_TO_UUID(id) AS id, title, COALESCE(category, '') AS category, COALESCE(notes, '') AS notes " +
+                "FROM workout_plan WHERE id = ? AND is_active = TRUE LIMIT 1",
+                planBytes
+            )
+            : jdbc.queryForList(
+                "SELECT BIN_TO_UUID(id) AS id, title, COALESCE(category, '') AS category, COALESCE(notes, '') AS notes " +
+                "FROM workout_plan WHERE id = ? AND (trainer_id = ? OR client_id IS NULL) AND is_active = TRUE LIMIT 1",
+                planBytes, toBytes(staff.getId())
+            );
+        if (plans.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Workout not found."));
+        }
+        Map<String, Object> plan = new HashMap<>(plans.get(0));
+        List<Map<String, Object>> items = jdbc.queryForList(
+            "SELECT BIN_TO_UUID(wpe.id) AS id, BIN_TO_UUID(wpe.exercise_id) AS exerciseId, e.name, " +
+            "wpe.target_sets AS targetSets, COALESCE(wpe.target_reps, '10-12') AS targetReps, " +
+            "wpe.rest_seconds AS restSeconds, COALESCE(wpe.coach_notes, '') AS coachNotes " +
+            "FROM workout_plan_exercise wpe JOIN exercise e ON e.id = wpe.exercise_id " +
+            "WHERE wpe.plan_id = ? ORDER BY wpe.sort_order ASC",
+            planBytes
+        );
+        for (Map<String, Object> item : items) {
+            String exId = String.valueOf(item.get("exerciseId"));
+            String exName = String.valueOf(item.get("name"));
+            item.put("photoUrl", TrainerQueryService.resolveExercisePhotoUrl(exId, exName));
+        }
+        plan.put("exercises", items);
+        return ResponseEntity.ok(plan);
+    }
+
+    @PutMapping("/plans/{planId}")
+    public ResponseEntity<Map<String, Object>> updatePlanDetails(
+        @PathVariable UUID planId,
+        @RequestBody Map<String, Object> body,
+        HttpServletRequest request
+    ) {
+        User staff = requireStaff(request);
+        if (staff == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Trainer authorization required."));
+        }
+        byte[] planBytes = toBytes(planId);
+        Integer allowed = staff.getRole() == User.Role.ADMIN
+            ? jdbc.queryForObject("SELECT COUNT(*) FROM workout_plan WHERE id = ? AND is_active = TRUE", Integer.class, planBytes)
+            : jdbc.queryForObject("SELECT COUNT(*) FROM workout_plan WHERE id = ? AND (trainer_id = ? OR client_id IS NULL) AND is_active = TRUE", Integer.class, planBytes, toBytes(staff.getId()));
+        if (allowed == null || allowed == 0) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Workout not found or access denied."));
+        }
+        if (body != null && body.get("notes") != null) {
+            jdbc.update("UPDATE workout_plan SET notes = ? WHERE id = ?", String.valueOf(body.get("notes")).trim(), planBytes);
+        }
+        if (body != null && body.get("exercises") instanceof List<?> rawList) {
+            for (Object obj : rawList) {
+                if (!(obj instanceof Map<?, ?> row)) continue;
+                byte[] itemBytes = parseUuidBytes(row.get("id") != null ? String.valueOf(row.get("id")) : null);
+                if (itemBytes == null) continue;
+                int sets = 3;
+                try {
+                    sets = Math.max(1, Math.min(50, Integer.parseInt(String.valueOf(row.get("targetSets")))));
+                } catch (Exception ignored) { }
+                String reps = row.get("targetReps") != null ? String.valueOf(row.get("targetReps")).trim() : "10-12";
+                if (reps.isEmpty()) reps = "10-12";
+                if (reps.length() > 30) reps = reps.substring(0, 30);
+                int rest = 60;
+                try {
+                    rest = Math.max(0, Math.min(3600, Integer.parseInt(String.valueOf(row.get("restSeconds")))));
+                } catch (Exception ignored) { }
+                String cue = row.get("coachNotes") != null ? String.valueOf(row.get("coachNotes")).trim() : "";
+                jdbc.update(
+                    "UPDATE workout_plan_exercise SET target_sets = ?, target_reps = ?, rest_seconds = ?, coach_notes = ? WHERE id = ? AND plan_id = ?",
+                    sets, reps, rest, cue.isEmpty() ? null : cue, itemBytes, planBytes
+                );
+            }
+        }
+        return ResponseEntity.ok(Map.of("message", "Workout updated!"));
+    }
+
     @PostMapping("/schedule")
     public ResponseEntity<Map<String, Object>> scheduleWorkout(
         @RequestBody Map<String, Object> body,
@@ -822,9 +926,19 @@ public class TrainerApiController {
             if (cid != null) clientBytesList.add(toBytes(cid));
         }
 
-        byte[] planBytes = parseUuidBytes(body.get("planId") != null ? String.valueOf(body.get("planId")) : null);
-        if (clientBytesList.isEmpty() || planBytes == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Select at least one client and a workout plan."));
+        List<byte[]> planBytesList = new ArrayList<>();
+        if (body.get("planIds") instanceof List<?> rawPlanIds) {
+            for (Object item : rawPlanIds) {
+                byte[] pb = parseUuidBytes(item != null ? String.valueOf(item) : null);
+                if (pb != null) planBytesList.add(pb);
+            }
+        }
+        if (planBytesList.isEmpty()) {
+            byte[] singlePlan = parseUuidBytes(body.get("planId") != null ? String.valueOf(body.get("planId")) : null);
+            if (singlePlan != null) planBytesList.add(singlePlan);
+        }
+        if (clientBytesList.isEmpty() || planBytesList.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Select at least one client and at least one workout."));
         }
 
         List<String> dateStrings = new ArrayList<>();
@@ -872,16 +986,18 @@ public class TrainerApiController {
                     toBytes(staff.getId()), clientBytes
                 );
 
-                for (LocalDateTime scheduledAt : scheduledTimes) {
-                    UUID scheduleId = UUID.randomUUID();
-                    if (firstScheduleId == null) firstScheduleId = scheduleId;
-                    jdbc.update(
-                        "INSERT INTO workout_schedule (id, trainer_id, client_id, plan_id, scheduled_at, duration_min, status, trainer_note) " +
-                        "VALUES (?, ?, ?, ?, ?, ?, 'SCHEDULED', ?)",
-                        toBytes(scheduleId), toBytes(staff.getId()), clientBytes, planBytes, scheduledAt, durationMin,
-                        note.isEmpty() ? null : note
-                    );
-                    totalCreated++;
+                for (byte[] planBytes : planBytesList) {
+                    for (LocalDateTime scheduledAt : scheduledTimes) {
+                        UUID scheduleId = UUID.randomUUID();
+                        if (firstScheduleId == null) firstScheduleId = scheduleId;
+                        jdbc.update(
+                            "INSERT INTO workout_schedule (id, trainer_id, client_id, plan_id, scheduled_at, duration_min, status, trainer_note) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, 'SCHEDULED', ?)",
+                            toBytes(scheduleId), toBytes(staff.getId()), clientBytes, planBytes, scheduledAt, durationMin,
+                            note.isEmpty() ? null : note
+                        );
+                        totalCreated++;
+                    }
                 }
 
                 String summaryDate = dateStrings.size() == 1 ? dateStrings.get(0) : (dateStrings.size() + " days");
@@ -928,11 +1044,16 @@ public class TrainerApiController {
         byte[] scheduleBytes = toBytes(scheduleId);
 
         List<Map<String, Object>> rows = jdbc.queryForList(
-            "SELECT client_id FROM workout_schedule WHERE id = ? LIMIT 1",
+            "SELECT client_id, trainer_id FROM workout_schedule WHERE id = ? LIMIT 1",
             scheduleBytes
         );
         if (rows.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Scheduled session not found."));
+        }
+        byte[] scheduleTrainerBytes = (byte[]) rows.get(0).get("trainer_id");
+        if (staff.getRole() != User.Role.ADMIN && scheduleTrainerBytes != null
+            && !java.util.Arrays.equals(scheduleTrainerBytes, toBytes(staff.getId()))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "You can only mark attendance for your own scheduled sessions."));
         }
         byte[] clientBytes = (byte[]) rows.get(0).get("client_id");
 

@@ -227,12 +227,12 @@ public class OtpEmailService {
             </body>
             </html>
             """
-            .replace("{{SUBJECT}}", subject)
-            .replace("{{BADGE_LABEL}}", badgeLabel)
-            .replace("{{ACTION}}", action)
-            .replace("{{CODE}}", code)
+            .replace("{{SUBJECT}}", escapeHtml(subject))
+            .replace("{{BADGE_LABEL}}", escapeHtml(badgeLabel))
+            .replace("{{ACTION}}", escapeHtml(action))
+            .replace("{{CODE}}", escapeHtml(code))
             .replace("{{OTP_BOXES}}", otpBoxes.toString())
-            .replace("{{EMAIL}}", email);
+            .replace("{{EMAIL}}", escapeHtml(email));
 
         Map<String, Object> body = Map.of(
             "sender", Map.of("name", senderName, "email", senderEmail),
@@ -247,5 +247,14 @@ public class OtpEmailService {
             .body(body)
             .retrieve()
             .toBodilessEntity();
+    }
+
+    private static String escapeHtml(String raw) {
+        if (raw == null) return "";
+        return raw.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;");
     }
 }

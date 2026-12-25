@@ -78,7 +78,7 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         HttpSession session = request.getSession(true);
         request.changeSessionId();
         session = request.getSession(false);
-        session.setMaxInactiveInterval(-1);
+        session.setMaxInactiveInterval(86400);
         session.setAttribute("loggedInUserEmail", user.getEmail());
         session.setAttribute("loggedInUserName", user.getFullName());
         session.setAttribute("loggedInUserRole", user.getRole().name());

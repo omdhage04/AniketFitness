@@ -261,7 +261,7 @@ function LoginScreen({
     event.preventDefault();
     if (busy) return;
     const trimmed = inputEmail.trim();
-    if (!trimmed.includes("@")) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       setError("Enter a valid email address");
       return;
     }
@@ -420,7 +420,7 @@ function SignupScreen({
       setError("Enter your full name");
       return;
     }
-    if (!emailValue.includes("@")) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
       setError("Enter a valid email address");
       return;
     }

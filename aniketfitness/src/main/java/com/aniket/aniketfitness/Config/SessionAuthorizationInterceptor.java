@@ -18,7 +18,10 @@ public class SessionAuthorizationInterceptor implements HandlerInterceptor {
         if ("/".equals(path) || "/login".equals(path) || "/register".equals(path)) {
             if (isLoggedIn) {
                 String role = (String) roleValue;
-                String target = ("TRAINER".equals(role) || "ADMIN".equals(role))
+                boolean onboarding = Boolean.TRUE.equals(session.getAttribute("ONBOARDING_REQUIRED")) && "CLIENT".equals(role);
+                String target = onboarding
+                    ? "/complete-profile"
+                    : ("TRAINER".equals(role) || "ADMIN".equals(role))
                     ? "/trainer/dashboard" : "/client/dashboard";
                 response.sendRedirect(target);
                 return false;

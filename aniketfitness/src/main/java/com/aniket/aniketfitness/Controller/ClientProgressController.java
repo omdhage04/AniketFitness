@@ -1,6 +1,8 @@
 package com.aniket.aniketfitness.Controller;
 
+import com.aniket.aniketfitness.Service.FileCompressionService;
 import com.aniket.aniketfitness.Service.MonthlyWindowService;
+import com.aniket.aniketfitness.util.FileSecurityUtil;
 import com.aniket.aniketfitness.model.BodyMeasurement;
 import com.aniket.aniketfitness.model.ClientAsset;
 import com.aniket.aniketfitness.repository.BodyMeasurementRepository;
@@ -45,15 +47,18 @@ public class ClientProgressController {
     private final BodyMeasurementRepository measurements;
     private final ClientAssetRepository assets;
     private final MonthlyWindowService windowService;
+    private final FileCompressionService compressionService;
 
     public ClientProgressController(
         BodyMeasurementRepository measurements,
         ClientAssetRepository assets,
-        MonthlyWindowService windowService
+        MonthlyWindowService windowService,
+        FileCompressionService compressionService
     ) {
         this.measurements = measurements;
         this.assets = assets;
         this.windowService = windowService;
+        this.compressionService = compressionService;
     }
 
     @GetMapping("/client/my-progress")
@@ -163,7 +168,11 @@ public class ClientProgressController {
         if (uid == null) return "redirect:/login?error=auth";
         LocalDate today = LocalDate.now(IST);
         if (!windowService.isWindowOpen(today)) {
-            ra.addFlashAttribute("errorMsg", "Measurements are locked. Open only from 30th to 5th of each month.");
+            ra.addFlashAttribute("errorMsg", "Measurements are locked. Open only from 1st to 5th of each month.");
+            return "redirect:/client/measurements";
+        }
+        if (weightKg != null && (weightKg.doubleValue() < 20 || weightKg.doubleValue() > 350)) {
+            ra.addFlashAttribute("errorMsg", "Weight must be between 20 and 350 kg.");
             return "redirect:/client/measurements";
         }
         BodyMeasurement m = new BodyMeasurement();
@@ -214,7 +223,7 @@ public class ClientProgressController {
         if (uid == null) return "redirect:/login?error=auth";
         LocalDate today = LocalDate.now(IST);
         if (!windowService.isWindowOpen(today)) {
-            ra.addFlashAttribute("errorMsg", "Progress photos are locked. Open only from 30th to 5th of each month.");
+            ra.addFlashAttribute("errorMsg", "Progress photos are locked. Open only from 1st to 5th of each month.");
             return "redirect:/client/progress-photos";
         }
         Instant[] bounds = windowService.currentCycleBounds(today, IST);
@@ -251,10 +260,15 @@ public class ClientProgressController {
     public String deleteReport(@PathVariable UUID id, HttpServletRequest request, RedirectAttributes ra) {
         UUID uid = DashboardController.sessionUserId(request);
         if (uid == null) return "redirect:/login?error=auth";
-        assets.findByIdAndClientId(id, uid).ifPresent(asset -> {
-            try { Files.deleteIfExists(Paths.get(asset.getObjectKey())); } catch (IOException ignored) { }
-            assets.delete(asset);
-        });
+        assets.findByIdAndClientId(id, uid)
+            .filter(asset -> asset.getAssetType() == ClientAsset.AssetType.HEALTH_REPORT)
+            .ifPresent(asset -> {
+                try {
+                    Path safePath = FileSecurityUtil.resolveContainedPath(UPLOAD_ROOT, Paths.get(asset.getObjectKey()));
+                    Files.deleteIfExists(safePath);
+                } catch (IOException | SecurityException ignored) { }
+                assets.delete(asset);
+            });
         ra.addFlashAttribute("successMsg", "Report deleted.");
         return "redirect:/client/health-reports";
     }
@@ -265,13 +279,26 @@ public class ClientProgressController {
         if (uid == null) return ResponseEntity.status(401).build();
         ClientAsset asset = assets.findByIdAndClientId(id, uid).orElse(null);
         if (asset == null) return ResponseEntity.notFound().build();
-        Path path = Paths.get(asset.getObjectKey());
+        Path path;
+        try {
+            path = FileSecurityUtil.resolveContainedPath(UPLOAD_ROOT, Paths.get(asset.getObjectKey()));
+        } catch (SecurityException ex) {
+            return ResponseEntity.status(403).build();
+        }
         if (!Files.exists(path)) return ResponseEntity.notFound().build();
+        String safeMime = asset.getMimeType() != null ? asset.getMimeType().toLowerCase(Locale.ROOT) : "";
+        boolean safeInline = safeMime.equals("application/pdf") || safeMime.equals("image/jpeg")
+            || safeMime.equals("image/png") || safeMime.equals("image/webp") || safeMime.equals("image/gif");
         MediaType type = MediaType.APPLICATION_OCTET_STREAM;
-        try { type = MediaType.parseMediaType(asset.getMimeType()); } catch (Exception ignored) { }
+        if (safeInline) {
+            try { type = MediaType.parseMediaType(safeMime); } catch (Exception ignored) { }
+        }
+        String safeFile = (asset.getOriginalName() == null ? "file" : asset.getOriginalName())
+            .replaceAll("[^a-zA-Z0-9._-]", "_");
+        String disposition = (safeInline ? "inline" : "attachment") + "; filename=\"" + safeFile + "\"";
         return ResponseEntity.ok()
             .contentType(type)
-            .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + (asset.getOriginalName() == null ? "file" : asset.getOriginalName()) + "\"")
+            .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
             .body(new FileSystemResource(path));
     }
 
@@ -284,19 +311,28 @@ public class ClientProgressController {
             return "redirect:" + redirectPath;
         }
         try {
-            Path userDir = UPLOAD_ROOT.resolve(uid.toString());
+            String validationError = FileSecurityUtil.validateUpload(file, type == ClientAsset.AssetType.HEALTH_REPORT);
+            if (validationError != null) {
+                ra.addFlashAttribute("errorMsg", validationError);
+                return "redirect:" + redirectPath;
+            }
+            Path userDir = FileSecurityUtil.resolveContainedPath(UPLOAD_ROOT, UPLOAD_ROOT.resolve(uid.toString()));
             Files.createDirectories(userDir);
-            String safeName = (file.getOriginalFilename() == null ? "upload" : file.getOriginalFilename()).replaceAll("[^a-zA-Z0-9._-]", "_");
-            Path target = userDir.resolve(UUID.randomUUID() + "_" + safeName);
-            Files.write(target, file.getBytes());
+            String rawName = (file.getOriginalFilename() == null ? "upload" : file.getOriginalFilename()).replaceAll("[^a-zA-Z0-9._-]", "_");
+            String rawMime = file.getContentType() != null ? file.getContentType() : "application/octet-stream";
+            FileCompressionService.CompressedFile compressed =
+                compressionService.compress(file.getBytes(), rawName, rawMime);
+            String safeName = compressed.fileName().replaceAll("[^a-zA-Z0-9._-]", "_");
+            Path target = FileSecurityUtil.resolveContainedPath(userDir, userDir.resolve(UUID.randomUUID() + "_" + safeName));
+            Files.write(target, compressed.bytes());
 
             ClientAsset asset = new ClientAsset();
             asset.setClientId(uid);
             asset.setAssetType(type);
             asset.setObjectKey(target.toString());
             asset.setOriginalName(safeName);
-            asset.setMimeType(file.getContentType() != null ? file.getContentType() : "application/octet-stream");
-            asset.setByteSize(file.getSize());
+            asset.setMimeType(compressed.mimeType());
+            asset.setByteSize((long) compressed.bytes().length);
             asset.setCapturedAt(today);
             asset.setDescription(description);
             assets.save(asset);

@@ -34,6 +34,8 @@ type ClientSummary = {
   avatarUrl?: string | null;
   photoPreviews?: { id: string; label: string; downloadUrl: string }[];
   medicalNotes?: string;
+  lastWorkoutTitle?: string;
+  lastWorkoutDate?: string;
 };
 
 type ExerciseRow = {
@@ -52,6 +54,7 @@ type PlanRow = {
   notes: string;
   clientName: string;
   exerciseCount: number;
+  photoUrl?: string | null;
 };
 
 type ScheduleRow = {
@@ -194,7 +197,7 @@ type TrainerDashboardData = {
   videos: VideoRow[];
 };
 
-type TrainerModal = null | "schedule" | "plan" | "exercise" | "clientDetail" | "videoPlayer" | "delayPayment";
+type TrainerModal = null | "schedule" | "plan" | "editPlan" | "exercise" | "clientDetail" | "videoPlayer" | "delayPayment";
 
 const MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Cardio", "Full Body"];
 const EQUIPMENT_OPTIONS = [
@@ -227,13 +230,21 @@ const navItems = [
   { label: "Profile", icon: "user" },
 ];
 
-function getTomorrowIsoDate(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
+function formatLocalIsoDate(d: Date): string {
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
+}
+
+function getTodayIsoDate(): string {
+  return formatLocalIsoDate(new Date());
+}
+
+function getTomorrowIsoDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return formatLocalIsoDate(d);
 }
 
 async function getCsrfToken(): Promise<string> {
@@ -309,12 +320,35 @@ export default function TrainerDashboard({
   const [workoutCategoryFilter, setWorkoutCategoryFilter] = useState<string>("All");
   const [scheduleCategoryFilter, setScheduleCategoryFilter] = useState<string>("All");
   const [scheduleOnlyActiveClients, setScheduleOnlyActiveClients] = useState<boolean>(true);
+  const [sendStep, setSendStep] = useState<1 | 2 | 3>(1);
+  const [schedClientSearch, setSchedClientSearch] = useState<string>("");
+  const [schedWorkoutSearch, setSchedWorkoutSearch] = useState<string>("");
+  const [showCustomDate, setShowCustomDate] = useState<boolean>(false);
   const [planExCategoryFilter, setPlanExCategoryFilter] = useState<string>("All");
   const [scheduleMode, setScheduleMode] = useState<"nextDay" | "weekly">("nextDay");
   const [schedClientIds, setSchedClientIds] = useState<string[]>([]);
+  const [schedPlanIds, setSchedPlanIds] = useState<string[]>([]);
   const [weeklyDates, setWeeklyDates] = useState<string[]>(() => [getTomorrowIsoDate()]);
   const [exPhotoFile, setExPhotoFile] = useState<File | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<{
+    id: string;
+    title: string;
+    category: string;
+    notes: string;
+    exercises: {
+      id: string;
+      exerciseId: string;
+      name: string;
+      targetSets: number;
+      targetReps: string;
+      restSeconds: number;
+      coachNotes: string;
+      photoUrl?: string | null;
+    }[];
+  } | null>(null);
+  const [loadingEditPlan, setLoadingEditPlan] = useState(false);
+  const [savingEditPlan, setSavingEditPlan] = useState(false);
   const staffAvatarInputRef = useRef<HTMLInputElement | null>(null);
 
   const modalRef = useRef(modal);
@@ -451,19 +485,82 @@ export default function TrainerDashboard({
   }, [fetchDashboard]);
 
   const openScheduleModal = (presetClientId?: string, presetPlanId?: string) => {
-    const firstClient = presetClientId || data?.clients[0]?.id || "";
-    setSchedClientIds(firstClient ? [firstClient] : []);
+    setSchedClientIds(presetClientId ? [presetClientId] : []);
+    setSchedPlanIds(presetPlanId ? [presetPlanId] : []);
     setSchedForm((prev) => ({
       ...prev,
-      clientId: firstClient,
-      planId: presetPlanId || prev.planId || data?.plans[0]?.id || "",
+      clientId: presetClientId || "",
+      planId: presetPlanId || "",
       date: getTomorrowIsoDate(),
     }));
     setScheduleMode("nextDay");
     setWeeklyDates([getTomorrowIsoDate()]);
+    setSendStep(1);
+    setSchedClientSearch("");
+    setSchedWorkoutSearch("");
     setActiveNav("Schedule");
     setModal(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const openEditPlanModal = async (planId: string) => {
+    setModal("editPlan");
+    setLoadingEditPlan(true);
+    setEditingPlan(null);
+    window.history.pushState({ aniketOverlay: "modal" }, "");
+    try {
+      const res = await fetch(`/api/trainer/plans/${planId}`, { credentials: "same-origin" });
+      if (!res.ok) throw new Error("Could not load workout");
+      const json = await res.json();
+      setEditingPlan({
+        id: json.id,
+        title: json.title || "Workout",
+        category: json.category || "",
+        notes: json.notes || "",
+        exercises: Array.isArray(json.exercises) ? json.exercises : [],
+      });
+    } catch (err) {
+      announce(err instanceof Error ? err.message : "Could not load workout");
+      closeModal();
+    } finally {
+      setLoadingEditPlan(false);
+    }
+  };
+
+  const handleSaveEditPlan = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingPlan || savingEditPlan) return;
+    setSavingEditPlan(true);
+    try {
+      const csrfRes = await fetch("/auth/csrf-token", { credentials: "same-origin" });
+      const csrf = (await csrfRes.json().catch(() => ({}))) as { token?: string };
+      if (!csrfRes.ok || !csrf.token) {
+        throw new Error("Session expired. Please sign in again.");
+      }
+      const res = await fetch(`/api/trainer/plans/${editingPlan.id}`, {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-TOKEN": csrf.token,
+        },
+        body: JSON.stringify({
+          notes: editingPlan.notes,
+          exercises: editingPlan.exercises,
+        }),
+      });
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { message?: string };
+        throw new Error(errJson.message || "Could not save workout");
+      }
+      announce("Workout sets & reps updated!");
+      closeModal();
+      await fetchDashboard();
+    } catch (err) {
+      announce(err instanceof Error ? err.message : "Could not save workout");
+    } finally {
+      setSavingEditPlan(false);
+    }
   };
 
   const handleOpenClientDetail = async (clientId: string) => {
@@ -585,12 +682,21 @@ export default function TrainerDashboard({
         if (csrfRes.ok && csrf.token) {
           const form = new FormData();
           form.append("file", exPhotoFile);
-          await fetch(`/api/trainer/exercises/${createdId}/photo`, {
+          const photoRes = await fetch(`/api/trainer/exercises/${createdId}/photo`, {
             method: "POST",
             credentials: "same-origin",
             headers: { "X-CSRF-TOKEN": csrf.token },
             body: form,
           });
+          if (!photoRes.ok) {
+            const errJson = (await photoRes.json().catch(() => ({}))) as { message?: string };
+            announce(errJson.message || "Exercise added, but photo upload failed.");
+            setExForm({ name: "", muscleGroup: exForm.muscleGroup, equipment: exForm.equipment });
+            setExPhotoFile(null);
+            setModal(null);
+            await fetchDashboard();
+            return;
+          }
         }
       }
       announce((res.message as string) || "Exercise added");
@@ -673,26 +779,29 @@ export default function TrainerDashboard({
     }
   };
 
-  const handleScheduleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submitSchedule = async () => {
     if (savingSched) return;
     const targets = schedClientIds.length > 0 ? schedClientIds : schedForm.clientId ? [schedForm.clientId] : [];
+    const targetPlans = schedPlanIds.length > 0 ? schedPlanIds : schedForm.planId ? [schedForm.planId] : [];
     const dates = scheduleMode === "weekly" ? weeklyDates : [schedForm.date];
-    if (targets.length === 0 || !schedForm.planId || dates.length === 0) {
-      announce("Select at least one client, a workout plan, and date(s).");
+    if (targets.length === 0 || targetPlans.length === 0 || dates.length === 0) {
+      announce("Select at least one client, one workout, and date(s).");
       return;
     }
     setSavingSched(true);
     try {
       const res = await postJson("/api/trainer/schedule", {
         clientIds: targets,
-        planId: schedForm.planId,
+        planIds: targetPlans,
+        planId: targetPlans[0],
         dates,
         durationMin: schedForm.durationMin,
         trainerNote: schedForm.trainerNote,
       });
       announce((res.message as string) || "Workout scheduled");
       setSchedForm((prev) => ({ ...prev, durationMin: "", trainerNote: "" }));
+      setSchedPlanIds([]);
+      setSendStep(1);
       setModal(null);
       await fetchDashboard();
     } catch (err) {
@@ -700,6 +809,11 @@ export default function TrainerDashboard({
     } finally {
       setSavingSched(false);
     }
+  };
+
+  const handleScheduleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    await submitSchedule();
   };
 
   const handleMarkAttendance = async (scheduleId: string, status: "PRESENT" | "ABSENT" | "CANCELLED") => {
@@ -814,11 +928,27 @@ export default function TrainerDashboard({
     workoutCategoryFilter === "All"
       ? exercises
       : exercises.filter((ex) => (ex.category || formatWorkoutCategory(ex.equipment, ex.muscleGroup)) === workoutCategoryFilter);
-  const schedulePlans =
-    scheduleCategoryFilter === "All"
-      ? plans
-      : plans.filter((p) => (p.category || "General") === scheduleCategoryFilter);
-  const scheduleClients = scheduleOnlyActiveClients ? activeClientsList : clients;
+  const schedulePlans = plans.filter((p) => {
+    const matchesCat = scheduleCategoryFilter === "All" || (p.category || "General") === scheduleCategoryFilter;
+    const q = schedWorkoutSearch.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      p.title.toLowerCase().includes(q) ||
+      (p.category || "").toLowerCase().includes(q) ||
+      (p.notes || "").toLowerCase().includes(q);
+    return matchesCat && matchesQuery;
+  });
+  const baseScheduleClients = scheduleOnlyActiveClients ? activeClientsList : clients;
+  const scheduleClients = baseScheduleClients.filter((c) => {
+    const q = schedClientSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.fullName.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q) ||
+      (c.medicalNotes || "").toLowerCase().includes(q) ||
+      (c.lastWorkoutTitle || "").toLowerCase().includes(q)
+    );
+  });
   const planPickerExercises =
     planExCategoryFilter === "All"
       ? exercises
@@ -1261,9 +1391,16 @@ export default function TrainerDashboard({
                 ) : (
                   <div className="modal-list">
                     {filteredPlans.map((p) => (
-                      <div key={p.id} className="trainer-list-card">
-                        <div className="modal-row-top">
-                          <div>
+                      <div key={p.id} className="trainer-list-card workout-plan-card" onDoubleClick={() => openEditPlanModal(p.id)}>
+                        <div className="workout-plan-head">
+                          {p.photoUrl ? (
+                            <img className="workout-card-thumb" src={p.photoUrl} alt={p.title} loading="lazy" />
+                          ) : (
+                            <span className="picker-avatar picker-avatar-lg">
+                              <Icon name="dumbbell" size={18} />
+                            </span>
+                          )}
+                          <div className="workout-plan-meta">
                             <div className="title-with-chip">
                               <strong>{p.title}</strong>
                               {p.category && <span className="pill pill-cat">{p.category}</span>}
@@ -1273,19 +1410,23 @@ export default function TrainerDashboard({
                             </small>
                             {p.notes && <small>{p.notes}</small>}
                           </div>
-                          <div className="modal-row-actions">
-                            <button className="pill-link" onClick={() => openScheduleModal(undefined, p.id)}>
-                              Schedule
-                            </button>
-                            <button
-                              className="icon-del"
-                              onClick={() => handleDeletePlan(p.id)}
-                              aria-label={`Delete workout ${p.title}`}
-                              title="Delete workout"
-                            >
-                              <Icon name="trash" size={14} />
-                            </button>
-                          </div>
+                        </div>
+                        <div className="workout-plan-actions">
+                          <button type="button" className="pill-link" onClick={() => openEditPlanModal(p.id)}>
+                            Edit
+                          </button>
+                          <button type="button" className="pill-link" onClick={() => openScheduleModal(undefined, p.id)}>
+                            Schedule
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-del"
+                            onClick={() => handleDeletePlan(p.id)}
+                            aria-label={`Delete workout ${p.title}`}
+                            title="Delete workout"
+                          >
+                            <Icon name="trash" size={14} />
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -1354,46 +1495,68 @@ export default function TrainerDashboard({
 
         {activeNav === "Schedule" && (
           <section className="app-screen">
-            <div className="screen-title">
-              <span className="section-kicker">Assign workouts</span>
-              <div>
-                <h1>Schedule Workout</h1>
-                <span>{schedule.length} upcoming</span>
-              </div>
-              <p>Choose Next Day or Weekly schedule and assign to one or multiple clients</p>
-            </div>
-
-            <div className="trainer-subtabs" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
+            <div className="send-wizard-steps" role="tablist" aria-label="Send workout steps">
               <button
                 type="button"
-                className={scheduleMode === "nextDay" ? "active" : ""}
-                onClick={() => setScheduleMode("nextDay")}
+                role="tab"
+                aria-selected={sendStep === 1}
+                className={`send-step-tab ${sendStep === 1 ? "is-active" : ""}`}
+                onClick={() => setSendStep(1)}
               >
-                Next Day Workout
+                1. Clients ({activeClientsList.length})
               </button>
               <button
                 type="button"
-                className={scheduleMode === "weekly" ? "active" : ""}
-                onClick={() => setScheduleMode("weekly")}
+                role="tab"
+                aria-selected={sendStep === 2}
+                disabled={schedClientIds.length === 0}
+                className={`send-step-tab ${sendStep === 2 ? "is-active" : ""}`}
+                onClick={() => setSendStep(2)}
               >
-                Weekly Workout Schedule
+                2. Workouts ({plans.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sendStep === 3}
+                disabled={schedClientIds.length === 0 || schedPlanIds.length === 0}
+                className={`send-step-tab ${sendStep === 3 ? "is-active" : ""}`}
+                onClick={() => setSendStep(3)}
+              >
+                3. Send
               </button>
             </div>
 
-            <form className="modal-form schedule-unified-form" onSubmit={handleScheduleSubmit}>
-              <div className="picker-section">
-                <div className="modal-row-top">
-                  <span className="picker-label">
-                    Select Clients ({schedClientIds.length} selected)
-                  </span>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <button
-                      type="button"
-                      className="pill-link"
-                      onClick={() => setScheduleOnlyActiveClients((v) => !v)}
-                    >
-                      {scheduleOnlyActiveClients ? "Active Only" : "Showing All"}
-                    </button>
+            <form className="send-wizard-form" onSubmit={handleScheduleSubmit}>
+              {sendStep === 1 && (
+                <div className="picker-section">
+                  <div className="search-field">
+                    <Icon name="search" size={16} />
+                    <input
+                      type="text"
+                      placeholder="Search client, medical condition, or last workout..."
+                      value={schedClientSearch}
+                      onChange={(e) => setSchedClientSearch(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="modal-row-top">
+                    <div className="category-chip-bar">
+                      <button
+                        type="button"
+                        className={`category-chip ${scheduleOnlyActiveClients ? "is-active" : ""}`}
+                        onClick={() => setScheduleOnlyActiveClients(true)}
+                      >
+                        Active Only ({activeClientsList.length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`category-chip ${!scheduleOnlyActiveClients ? "is-active" : ""}`}
+                        onClick={() => setScheduleOnlyActiveClients(false)}
+                      >
+                        All ({clients.length})
+                      </button>
+                    </div>
                     {scheduleClients.length > 0 && (
                       <button
                         type="button"
@@ -1404,197 +1567,404 @@ export default function TrainerDashboard({
                           )
                         }
                       >
-                        {schedClientIds.length === scheduleClients.length ? "Clear" : "All"}
+                        {schedClientIds.length === scheduleClients.length ? "Clear" : "Select All"}
                       </button>
                     )}
                   </div>
-                </div>
-                {scheduleClients.length === 0 ? (
-                  <p className="muted-note">
-                    {scheduleOnlyActiveClients
-                      ? "No active membership clients found. Toggle 'Active Only' to see all clients."
-                      : "No clients registered yet."}
-                  </p>
-                ) : (
-                  <div className="picker-list">
-                    {scheduleClients.map((c) => {
-                      const selected = schedClientIds.includes(c.id);
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          className={`picker-card ${selected ? "is-selected" : ""}`}
-                          onClick={() =>
-                            setSchedClientIds((prev) =>
-                              prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]
-                            )
-                          }
-                        >
-                          <span className="picker-avatar">
-                            {c.avatarUrl ? <img src={c.avatarUrl} alt={c.fullName} /> : c.initials}
-                          </span>
-                          <span className="picker-copy">
-                            <strong>{c.fullName}</strong>
-                            <small>
-                              {c.inGracePeriod
-                                ? `Overdue ${c.overdueDays ?? 1}/2`
-                                : c.delayedPayment
-                                ? `Delay Payment (+${c.delayDays ?? 0}d)`
-                                : c.email}
-                            </small>
-                          </span>
-                          <span className="picker-check">
-                            <Icon name="check" size={14} />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
 
-              <div className="picker-section">
-                <div className="modal-row-top">
-                  <span className="picker-label">Select Workout (by Category)</span>
-                  <button
-                    type="button"
-                    className="pill-link"
-                    onClick={() => {
-                      setActiveNav("Workouts");
-                      setModal("plan");
-                    }}
-                  >
-                    + New Workout
-                  </button>
-                </div>
-                {allCategories.length > 1 && (
-                  <div className="category-chip-bar" style={{ marginBottom: 8 }}>
-                    {allCategories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={`category-chip ${scheduleCategoryFilter === cat ? "is-active" : ""}`}
-                        onClick={() => setScheduleCategoryFilter(cat)}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {schedulePlans.length === 0 ? (
-                  <div className="picker-empty">
+                  {scheduleClients.length === 0 ? (
                     <p className="muted-note">
-                      No workouts{scheduleCategoryFilter !== "All" ? ` in ${scheduleCategoryFilter}` : " yet"}. Create one first.
+                      {scheduleOnlyActiveClients
+                        ? "No active membership clients found. Tap 'All' to see all clients."
+                        : "No clients found."}
                     </p>
+                  ) : (
+                    <div className="picker-list picker-list-full">
+                      {scheduleClients.map((c) => {
+                        const selected = schedClientIds.includes(c.id);
+                        const hasMedical = Boolean(c.medicalNotes && c.medicalNotes.trim().toLowerCase() !== "none");
+                        const lastWorkoutText = c.lastWorkoutTitle
+                          ? `${c.lastWorkoutTitle}${c.lastWorkoutDate ? ` (${c.lastWorkoutDate})` : ""}`
+                          : "None yet";
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className={`picker-card picker-client-card ${selected ? "is-selected" : ""}`}
+                            onClick={() =>
+                              setSchedClientIds((prev) =>
+                                prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]
+                              )
+                            }
+                          >
+                            <span className="picker-avatar picker-avatar-lg">
+                              {c.avatarUrl ? <img src={c.avatarUrl} alt={c.fullName} /> : c.initials}
+                            </span>
+                            <span className="picker-copy">
+                              <span className="picker-title-row">
+                                <strong>{c.fullName}</strong>
+                                <span className={`picker-status-badge ${c.membershipActive ? "is-active" : ""}`}>
+                                  {c.inGracePeriod
+                                    ? `Overdue ${c.overdueDays ?? 1}/2`
+                                    : c.delayedPayment
+                                    ? `Delay +${c.delayDays ?? 0}d`
+                                    : c.membershipBadge || (c.membershipActive ? "Active" : "Inactive")}
+                                </span>
+                              </span>
+                              <span className="picker-meta-tags">
+                                <span className={`picker-medical-tag ${hasMedical ? "has-condition" : ""}`}>
+                                  Medical: {hasMedical ? c.medicalNotes : "None"}
+                                </span>
+                                <span className="picker-last-workout">
+                                  Last workout: {lastWorkoutText}
+                                </span>
+                              </span>
+                            </span>
+                            <span className="picker-check">
+                              <Icon name="check" size={14} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="send-wizard-bar">
+                    <span className="send-bar-status">
+                      {schedClientIds.length} selected
+                    </span>
                     <button
                       type="button"
-                      className="trainer-btn-primary"
-                      onClick={() => setModal("exercise")}
+                      className="modal-submit send-bar-primary"
+                      disabled={schedClientIds.length === 0}
+                      onClick={() => setSendStep(2)}
                     >
-                      + Add Exercise
+                      Select Workout →
                     </button>
-                  </div>
-                ) : (
-                  <div className="picker-list">
-                    {schedulePlans.map((p) => {
-                      const selected = schedForm.planId === p.id;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          className={`picker-card ${selected ? "is-selected" : ""}`}
-                          onClick={() => setSchedForm({ ...schedForm, planId: p.id })}
-                        >
-                          <span className="picker-avatar">
-                            <Icon name="dumbbell" size={16} />
-                          </span>
-                          <span className="picker-copy">
-                            <strong>{p.title}</strong>
-                            <small>
-                              {p.category ? `${p.category} · ` : ""}
-                              {p.exerciseCount} exercise{p.exerciseCount === 1 ? "" : "s"}
-                              {p.notes ? ` · ${p.notes}` : ""}
-                            </small>
-                          </span>
-                          <span className="picker-check">
-                            <Icon name="check" size={14} />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {scheduleMode === "nextDay" ? (
-                <label className="form-field-stack">
-                  <span>Workout Date (defaults to tomorrow)</span>
-                  <input
-                    type="date"
-                    required
-                    value={schedForm.date}
-                    onChange={(e) => setSchedForm({ ...schedForm, date: e.target.value })}
-                  />
-                </label>
-              ) : (
-                <div className="picker-section">
-                  <span className="picker-label">Select Days for Weekly Schedule ({weeklyDates.length} selected)</span>
-                  <div className="weekly-day-chips">
-                    {getUpcomingWeekDays().map((d) => {
-                      const active = weeklyDates.includes(d.iso);
-                      return (
-                        <button
-                          key={d.iso}
-                          type="button"
-                          className={`week-chip ${active ? "is-active" : ""}`}
-                          onClick={() =>
-                            setWeeklyDates((prev) =>
-                              prev.includes(d.iso) ? prev.filter((x) => x !== d.iso) : [...prev, d.iso]
-                            )
-                          }
-                        >
-                          {d.label}
-                        </button>
-                      );
-                    })}
                   </div>
                 </div>
               )}
 
-              <div className="meas-grid">
-                <label>
-                  <span>Duration min (Optional)</span>
-                  <input
-                    type="number"
-                    min="10"
-                    max="240"
-                    placeholder="45"
-                    value={schedForm.durationMin}
-                    onChange={(e) => setSchedForm({ ...schedForm, durationMin: e.target.value })}
-                  />
-                </label>
-                <label>
-                  <span>Coach Note (Optional)</span>
-                  <input
-                    type="text"
-                    placeholder="Optional cue"
-                    value={schedForm.trainerNote}
-                    onChange={(e) => setSchedForm({ ...schedForm, trainerNote: e.target.value })}
-                  />
-                </label>
-              </div>
+              {sendStep === 2 && (
+                <div className="picker-section">
+                  <div className="search-field">
+                    <Icon name="search" size={16} />
+                    <input
+                      type="text"
+                      placeholder="Search workout by title or category..."
+                      value={schedWorkoutSearch}
+                      onChange={(e) => setSchedWorkoutSearch(e.target.value)}
+                    />
+                  </div>
 
-              <button
-                className="modal-submit"
-                type="submit"
-                disabled={savingSched || schedClientIds.length === 0 || !schedForm.planId || (scheduleMode === "weekly" && weeklyDates.length === 0)}
-              >
-                {savingSched
-                  ? "Scheduling..."
-                  : scheduleMode === "weekly"
-                  ? `Schedule Weekly (${schedClientIds.length} client${schedClientIds.length === 1 ? "" : "s"} × ${weeklyDates.length} day${weeklyDates.length === 1 ? "" : "s"})`
-                  : `Send Workout to ${schedClientIds.length} Client${schedClientIds.length === 1 ? "" : "s"}`}
-              </button>
+                  <div className="modal-row-top">
+                    <span className="send-bar-status">
+                      {schedulePlans.length} workouts · {schedPlanIds.length} selected
+                    </span>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      {schedulePlans.length > 0 && (
+                        <button
+                          type="button"
+                          className="pill-link"
+                          onClick={() =>
+                            setSchedPlanIds(
+                              schedPlanIds.length === schedulePlans.length ? [] : schedulePlans.map((p) => p.id)
+                            )
+                          }
+                        >
+                          {schedPlanIds.length === schedulePlans.length ? "Clear" : "Select All"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="pill-link"
+                        onClick={() => {
+                          setActiveNav("Workouts");
+                          setModal("plan");
+                        }}
+                      >
+                        + New
+                      </button>
+                    </div>
+                  </div>
+
+                  {allCategories.length > 1 && (
+                    <div className="category-chip-bar">
+                      {allCategories.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          className={`category-chip ${scheduleCategoryFilter === cat ? "is-active" : ""}`}
+                          onClick={() => setScheduleCategoryFilter(cat)}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {schedulePlans.length === 0 ? (
+                    <div className="picker-empty">
+                      <p className="muted-note">
+                        No workouts{scheduleCategoryFilter !== "All" ? ` in ${scheduleCategoryFilter}` : " yet"}. Create one first.
+                      </p>
+                      <button
+                        type="button"
+                        className="trainer-btn-primary"
+                        onClick={() => setModal("exercise")}
+                      >
+                        + Add Exercise
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="picker-list picker-list-full">
+                      {schedulePlans.map((p) => {
+                        const selected = schedPlanIds.includes(p.id);
+                        return (
+                          <div
+                            key={p.id}
+                            className={`picker-card picker-workout-card ${selected ? "is-selected" : ""}`}
+                            onClick={() =>
+                              setSchedPlanIds((prev) =>
+                                prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]
+                              )
+                            }
+                            onDoubleClick={() => openEditPlanModal(p.id)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setSchedPlanIds((prev) =>
+                                  prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]
+                                );
+                              }
+                            }}
+                          >
+                            <span className="picker-avatar picker-avatar-lg">
+                              {p.photoUrl ? (
+                                <img src={p.photoUrl} alt={p.title} loading="lazy" />
+                              ) : (
+                                <Icon name="dumbbell" size={16} />
+                              )}
+                            </span>
+                            <span className="picker-copy">
+                              <span className="picker-title-row">
+                                <strong>{p.title}</strong>
+                                {p.category && <span className="pill pill-cat">{p.category}</span>}
+                              </span>
+                              <small>
+                                {p.notes || `${p.exerciseCount} exercise${p.exerciseCount === 1 ? "" : "s"}`}
+                              </small>
+                            </span>
+                            <button
+                              type="button"
+                              className="pill-link picker-edit-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditPlanModal(p.id);
+                              }}
+                              title="Double-tap or click Edit to customize sets & reps"
+                            >
+                              Edit
+                            </button>
+                            <span className="picker-check">
+                              <Icon name="check" size={14} />
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="send-date-strip">
+                    <span className="send-date-label">Date:</span>
+                    <div className="category-chip-bar" style={{ flex: 1 }}>
+                      <button
+                        type="button"
+                        className={`category-chip ${scheduleMode === "nextDay" && !showCustomDate && schedForm.date === getTomorrowIsoDate() ? "is-active" : ""}`}
+                        onClick={() => {
+                          setScheduleMode("nextDay");
+                          setShowCustomDate(false);
+                          setSchedForm((prev) => ({ ...prev, date: getTomorrowIsoDate() }));
+                        }}
+                      >
+                        Tomorrow
+                      </button>
+                      <button
+                        type="button"
+                        className={`category-chip ${scheduleMode === "nextDay" && !showCustomDate && schedForm.date === getTodayIsoDate() ? "is-active" : ""}`}
+                        onClick={() => {
+                          setScheduleMode("nextDay");
+                          setShowCustomDate(false);
+                          setSchedForm((prev) => ({ ...prev, date: getTodayIsoDate() }));
+                        }}
+                      >
+                        Today
+                      </button>
+                      <button
+                        type="button"
+                        className={`category-chip ${showCustomDate || (scheduleMode === "nextDay" && schedForm.date !== getTomorrowIsoDate() && schedForm.date !== getTodayIsoDate()) ? "is-active" : ""}`}
+                        onClick={() => {
+                          setScheduleMode("nextDay");
+                          setShowCustomDate((v) => !v);
+                        }}
+                      >
+                        {schedForm.date !== getTomorrowIsoDate() && schedForm.date !== getTodayIsoDate()
+                          ? schedForm.date
+                          : "Any Date"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {showCustomDate && (
+                    <label className="form-field-stack" style={{ marginBottom: 4 }}>
+                      <input
+                        type="date"
+                        value={schedForm.date}
+                        onChange={(e) => {
+                          setScheduleMode("nextDay");
+                          setSchedForm((prev) => ({ ...prev, date: e.target.value }));
+                        }}
+                      />
+                    </label>
+                  )}
+
+                  <div className="send-wizard-bar">
+                    <button
+                      type="button"
+                      className="trainer-btn-secondary send-bar-back"
+                      onClick={() => setSendStep(1)}
+                    >
+                      ← Clients
+                    </button>
+                    <button
+                      type="button"
+                      className="trainer-btn-secondary send-bar-next"
+                      disabled={schedPlanIds.length === 0}
+                      onClick={() => setSendStep(3)}
+                    >
+                      Weekly →
+                    </button>
+                    <button
+                      type="button"
+                      className="modal-submit send-bar-primary"
+                      disabled={savingSched || schedClientIds.length === 0 || schedPlanIds.length === 0}
+                      onClick={() => submitSchedule()}
+                    >
+                      {savingSched
+                        ? "Sending..."
+                        : `Send (${schedPlanIds.length})`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {sendStep === 3 && (
+                <div className="picker-section">
+                  <div className="modal-row-top">
+                    <span className="picker-label">
+                      Step 3: Schedule & Send ({schedClientIds.length} client{schedClientIds.length === 1 ? "" : "s"} · {schedPlanIds.length} workout{schedPlanIds.length === 1 ? "" : "s"})
+                    </span>
+                  </div>
+
+                  <div className="trainer-subtabs" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
+                    <button
+                      type="button"
+                      className={scheduleMode === "nextDay" ? "active" : ""}
+                      onClick={() => setScheduleMode("nextDay")}
+                    >
+                      Next Day Workout
+                    </button>
+                    <button
+                      type="button"
+                      className={scheduleMode === "weekly" ? "active" : ""}
+                      onClick={() => setScheduleMode("weekly")}
+                    >
+                      Weekly Workout Schedule
+                    </button>
+                  </div>
+
+                  {scheduleMode === "nextDay" ? (
+                    <label className="form-field-stack">
+                      <span>Workout Date (defaults to tomorrow)</span>
+                      <input
+                        type="date"
+                        required
+                        value={schedForm.date}
+                        onChange={(e) => setSchedForm({ ...schedForm, date: e.target.value })}
+                      />
+                    </label>
+                  ) : (
+                    <div className="picker-section">
+                      <span className="picker-label">Select Days for Weekly Schedule ({weeklyDates.length} selected)</span>
+                      <div className="weekly-day-chips">
+                        {getUpcomingWeekDays().map((d) => {
+                          const active = weeklyDates.includes(d.iso);
+                          return (
+                            <button
+                              key={d.iso}
+                              type="button"
+                              className={`week-chip ${active ? "is-active" : ""}`}
+                              onClick={() =>
+                                setWeeklyDates((prev) =>
+                                  prev.includes(d.iso) ? prev.filter((x) => x !== d.iso) : [...prev, d.iso]
+                                )
+                              }
+                            >
+                              {d.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="meas-grid">
+                    <label>
+                      <span>Duration min (Optional)</span>
+                      <input
+                        type="number"
+                        min="10"
+                        max="240"
+                        placeholder="45"
+                        value={schedForm.durationMin}
+                        onChange={(e) => setSchedForm({ ...schedForm, durationMin: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      <span>Coach Note (Optional)</span>
+                      <input
+                        type="text"
+                        placeholder="Optional cue"
+                        value={schedForm.trainerNote}
+                        onChange={(e) => setSchedForm({ ...schedForm, trainerNote: e.target.value })}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="send-wizard-bar">
+                    <button
+                      type="button"
+                      className="trainer-btn-secondary send-bar-back"
+                      onClick={() => setSendStep(2)}
+                    >
+                      ← Workouts
+                    </button>
+                    <button
+                      className="modal-submit send-bar-primary"
+                      type="submit"
+                      disabled={savingSched || schedClientIds.length === 0 || schedPlanIds.length === 0 || (scheduleMode === "weekly" && weeklyDates.length === 0)}
+                    >
+                      {savingSched
+                        ? "Sending..."
+                        : scheduleMode === "weekly"
+                        ? `Send Weekly (${schedClientIds.length} × ${schedPlanIds.length} × ${weeklyDates.length}d)`
+                        : `Send ${schedPlanIds.length} Workout${schedPlanIds.length === 1 ? "" : "s"} to ${schedClientIds.length} Client${schedClientIds.length === 1 ? "" : "s"}`}
+                    </button>
+                  </div>
+                </div>
+              )}
             </form>
 
             {schedule.length > 0 && (
@@ -1864,6 +2234,7 @@ export default function TrainerDashboard({
                 <h3>
                   {modal === "schedule" && "Schedule Client Workout"}
                   {modal === "plan" && "Build Workout Plan"}
+                  {modal === "editPlan" && (editingPlan?.title || "Customize Workout")}
                   {modal === "exercise" && "Add Exercise"}
                   {modal === "delayPayment" && "Delay Payment Extension"}
                   {modal === "clientDetail" && (clientDetail?.profile.fullName || "Client Analytics & Info")}
@@ -1875,6 +2246,96 @@ export default function TrainerDashboard({
               </div>
 
               <div className="modal-body">
+                {modal === "editPlan" && (
+                  loadingEditPlan ? (
+                    <p className="muted-note">Loading workout details...</p>
+                  ) : editingPlan ? (
+                    <form className="modal-form" onSubmit={handleSaveEditPlan}>
+                      <label className="form-field-stack">
+                        <span>Workout Summary / Note</span>
+                        <input
+                          type="text"
+                          value={editingPlan.notes}
+                          onChange={(e) => setEditingPlan({ ...editingPlan, notes: e.target.value })}
+                          placeholder="e.g. 4x10-12 · Controlled press"
+                        />
+                      </label>
+                      <div className="edit-plan-ex-list">
+                        {editingPlan.exercises.map((ex, idx) => (
+                          <div key={ex.id} className="edit-plan-ex-row">
+                            <div className="trainer-video-head" style={{ marginBottom: 8 }}>
+                              {ex.photoUrl && (
+                                <img className="workout-card-thumb" src={ex.photoUrl} alt={ex.name} />
+                              )}
+                              <div>
+                                <strong>{ex.name}</strong>
+                              </div>
+                            </div>
+                            <div className="meas-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+                              <label>
+                                <span>Sets</span>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="30"
+                                  value={ex.targetSets}
+                                  onChange={(e) => {
+                                    const next = [...editingPlan.exercises];
+                                    next[idx] = { ...ex, targetSets: Number(e.target.value) || 1 };
+                                    setEditingPlan({ ...editingPlan, exercises: next });
+                                  }}
+                                />
+                              </label>
+                              <label>
+                                <span>Reps</span>
+                                <input
+                                  type="text"
+                                  value={ex.targetReps}
+                                  onChange={(e) => {
+                                    const next = [...editingPlan.exercises];
+                                    next[idx] = { ...ex, targetReps: e.target.value };
+                                    setEditingPlan({ ...editingPlan, exercises: next });
+                                  }}
+                                />
+                              </label>
+                              <label>
+                                <span>Rest (s)</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="600"
+                                  value={ex.restSeconds}
+                                  onChange={(e) => {
+                                    const next = [...editingPlan.exercises];
+                                    next[idx] = { ...ex, restSeconds: Number(e.target.value) || 0 };
+                                    setEditingPlan({ ...editingPlan, exercises: next });
+                                  }}
+                                />
+                              </label>
+                            </div>
+                            <label className="form-field-stack" style={{ marginTop: 6 }}>
+                              <span>Coach Cue</span>
+                              <input
+                                type="text"
+                                value={ex.coachNotes}
+                                placeholder="e.g. Controlled lower, 30° bench"
+                                onChange={(e) => {
+                                  const next = [...editingPlan.exercises];
+                                  next[idx] = { ...ex, coachNotes: e.target.value };
+                                  setEditingPlan({ ...editingPlan, exercises: next });
+                                }}
+                              />
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                      <button className="modal-submit" type="submit" disabled={savingEditPlan}>
+                        {savingEditPlan ? "Saving..." : "Save Sets & Reps"}
+                      </button>
+                    </form>
+                  ) : null
+                )}
+
                 {modal === "schedule" && (
                   <form className="modal-form schedule-unified-form" onSubmit={handleScheduleSubmit}>
                     <div className="picker-section">

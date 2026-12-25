@@ -47,10 +47,13 @@ public class SecurityConfig {
                     "/css/**",
                     "/js/**",
                     "/assets/**",
+                    "/workouts/**",
+                    "/robots.txt",
                     "/manifest.json",
                     "/service-worker.js"
                 ).permitAll()
-                .requestMatchers("/api/trainer/**", "/trainer/**", "/admin/**").hasAnyRole("TRAINER", "ADMIN")
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/trainer/**", "/trainer/**").hasAnyRole("TRAINER", "ADMIN")
                 .requestMatchers("/api/client/**", "/client/**", "/dashboard").hasAnyRole("CLIENT", "TRAINER", "ADMIN")
                 .anyRequest().authenticated()
             )

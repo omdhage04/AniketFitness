@@ -196,7 +196,7 @@ public class Authentication {
         HttpSession session = request.getSession(true);
         request.changeSessionId(); // mitigate session fixation after successful verification
         session = request.getSession(false);
-        session.setMaxInactiveInterval(-1);
+        session.setMaxInactiveInterval(86400);
         session.removeAttribute(CHALLENGE_KEY);
         session.removeAttribute(SEND_TIME_KEY);
         session.setAttribute("AUTH_USER_ID", user.getId().toString());

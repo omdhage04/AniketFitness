@@ -172,6 +172,9 @@ public class ClientApiController {
         if (medical.isEmpty()) {
             medical = "None";
         }
+        if (medical.length() > 1000) {
+            medical = medical.substring(0, 1000);
+        }
 
         user.setAge(age);
         user.setPhone(normalizedPhone);
@@ -375,7 +378,7 @@ public class ClientApiController {
 
     @PostMapping("/reports/{id}/delete")
     public ResponseEntity<Map<String, Object>> deleteReport(@PathVariable UUID id, HttpServletRequest request) {
-        return deleteClientAsset(id, request, "Health report deleted.");
+        return deleteClientAsset(id, request, ClientAsset.AssetType.HEALTH_REPORT, "Health report deleted.");
     }
 
     @PostMapping("/photos")
@@ -400,7 +403,7 @@ public class ClientApiController {
 
     @PostMapping("/photos/{id}/delete")
     public ResponseEntity<Map<String, Object>> deletePhoto(@PathVariable UUID id, HttpServletRequest request) {
-        return deleteClientAsset(id, request, "Progress photo deleted.");
+        return deleteClientAsset(id, request, ClientAsset.AssetType.PROGRESS_PHOTO, "Progress photo deleted.");
     }
 
     private ResponseEntity<Map<String, Object>> storeClientAsset(
@@ -447,18 +450,20 @@ public class ClientApiController {
         }
     }
 
-    private ResponseEntity<Map<String, Object>> deleteClientAsset(UUID id, HttpServletRequest request, String okMsg) {
+    private ResponseEntity<Map<String, Object>> deleteClientAsset(UUID id, HttpServletRequest request, ClientAsset.AssetType expectedType, String okMsg) {
         UUID uid = DashboardController.sessionUserId(request);
         if (uid == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Please sign in first."));
         }
-        assets.findByIdAndClientId(id, uid).ifPresent(asset -> {
-            try {
-                Path safePath = FileSecurityUtil.resolveContainedPath(UPLOAD_ROOT, Paths.get(asset.getObjectKey()));
-                Files.deleteIfExists(safePath);
-            } catch (IOException | SecurityException ignored) { }
-            assets.delete(asset);
-        });
+        assets.findByIdAndClientId(id, uid)
+            .filter(asset -> asset.getAssetType() == expectedType)
+            .ifPresent(asset -> {
+                try {
+                    Path safePath = FileSecurityUtil.resolveContainedPath(UPLOAD_ROOT, Paths.get(asset.getObjectKey()));
+                    Files.deleteIfExists(safePath);
+                } catch (IOException | SecurityException ignored) { }
+                assets.delete(asset);
+            });
         return ResponseEntity.ok(Map.of("message", okMsg));
     }
 
@@ -573,7 +578,9 @@ public class ClientApiController {
         String sex = body.get("sex") != null ? String.valueOf(body.get("sex")).trim() : null;
         if (sex != null && sex.length() > 24) sex = sex.substring(0, 24);
         String goals = body.get("goals") != null ? String.valueOf(body.get("goals")).trim() : null;
+        if (goals != null && goals.length() > 1000) goals = goals.substring(0, 1000);
         String medicalNotes = body.get("medicalNotes") != null ? String.valueOf(body.get("medicalNotes")).trim() : null;
+        if (medicalNotes != null && medicalNotes.length() > 1000) medicalNotes = medicalNotes.substring(0, 1000);
 
         try {
             users.saveAndFlush(user);
@@ -872,7 +879,8 @@ public class ClientApiController {
                         ex.put("targetRepsLabel", repsRaw.isEmpty() ? "10" : repsRaw);
                         ex.put("targetWeightKg", r.get("last_weight_kg"));
                         ex.put("restSeconds", ((Number) r.get("rest_seconds")).intValue());
-                        ex.put("photoUrl", TrainerQueryService.resolveExercisePhotoUrl(exId));
+                        String exName = String.valueOf(r.get("exercise_name"));
+                        ex.put("photoUrl", TrainerQueryService.resolveExercisePhotoUrl(exId, exName));
                         ex.put("coachNotes", String.valueOf(r.get("coach_notes")));
                         ex.put("loggedToday", logged != null);
                         if (logged != null) {

@@ -1139,7 +1139,19 @@ export default function Dashboard({
                 <strong>{coach.name}</strong>
                 <small>{coach.handle}</small>
               </div>
-              <button onClick={() => setModal("coach")}>
+              <button
+                type="button"
+                onClick={() => {
+                  const rawDigits = (coach.phone || "").replace(/\D/g, "");
+                  const waNumber =
+                    rawDigits.length === 10
+                      ? `91${rawDigits}`
+                      : rawDigits.length >= 11
+                      ? rawDigits
+                      : "918308387376";
+                  window.open(`https://wa.me/${waNumber}`, "_blank", "noopener,noreferrer");
+                }}
+              >
                 <Icon name="message" size={16} />
                 Contact
               </button>
@@ -2150,7 +2162,23 @@ export default function Dashboard({
                       <p>Assigned Personal Trainer · {coach.handle}</p>
                       {coach.email && <small>Email: {coach.email}</small>}
                       {coach.phone && <small>Phone: {coach.phone}</small>}
-                      <small>Reach out on Instagram @fit_aniket0909 or during your scheduled session.</small>
+                      <button
+                        type="button"
+                        className="modal-submit"
+                        style={{ marginTop: 10 }}
+                        onClick={() => {
+                          const rawDigits = (coach.phone || "").replace(/\D/g, "");
+                          const waNumber =
+                            rawDigits.length === 10
+                              ? `91${rawDigits}`
+                              : rawDigits.length >= 11
+                              ? rawDigits
+                              : "918308387376";
+                          window.open(`https://wa.me/${waNumber}`, "_blank", "noopener,noreferrer");
+                        }}
+                      >
+                        Chat on WhatsApp
+                      </button>
                     </div>
                   </div>
                 )}

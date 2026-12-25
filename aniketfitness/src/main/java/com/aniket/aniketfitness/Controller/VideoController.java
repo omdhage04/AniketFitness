@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.aniket.aniketfitness.Service.VideoService;
-import com.aniket.aniketfitness.repository.TrainerClientRepository;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -23,14 +22,9 @@ import jakarta.servlet.http.HttpSession;
 public class VideoController {
 
     private final VideoService videoService;
-    private final TrainerClientRepository trainerClientRepository;
 
-    public VideoController(
-            VideoService videoService,
-            TrainerClientRepository trainerClientRepository
-    ) {
+    public VideoController(VideoService videoService) {
         this.videoService = videoService;
-        this.trainerClientRepository = trainerClientRepository;
     }
 
     // =====================================================
@@ -251,6 +245,7 @@ public class VideoController {
         String role = (String) session.getAttribute("AUTH_ROLE");
 
         if (!"CLIENT".equals(role)
+                && !"TRAINER".equals(role)
                 && !"ADMIN".equals(role)) {
 
             throw new ResponseStatusException(

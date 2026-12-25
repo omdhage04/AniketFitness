@@ -1,4 +1,5 @@
-const STATIC_CACHE = 'aniketfitness-static-v8';
+const STATIC_CACHE = 'aniketfitness-static-v9';
+const WORKOUT_IMG_CACHE = 'aniketfitness-workouts-v1';
 const CDN_CACHE = 'aniketfitness-cdn-v1';
 
 const PRECACHE_ASSETS = [
@@ -24,7 +25,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const validCaches = new Set([STATIC_CACHE, CDN_CACHE]);
+  const validCaches = new Set([STATIC_CACHE, WORKOUT_IMG_CACHE, CDN_CACHE]);
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k)))
@@ -32,6 +33,20 @@ self.addEventListener('activate', (event) => {
   );
   self.clients.claim();
 });
+
+function cacheFirst(request, cacheName) {
+  return caches.open(cacheName).then((cache) =>
+    cache.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response && response.ok) {
+          cache.put(request, response.clone());
+        }
+        return response;
+      });
+    })
+  );
+}
 
 function staleWhileRevalidate(request, cacheName) {
   return caches.open(cacheName).then((cache) =>
@@ -70,6 +85,11 @@ self.addEventListener('fetch', (event) => {
     if (CDN_HOSTS.has(url.hostname)) {
       event.respondWith(staleWhileRevalidate(event.request, CDN_CACHE));
     }
+    return;
+  }
+
+  if (url.pathname.startsWith('/workouts/')) {
+    event.respondWith(cacheFirst(event.request, WORKOUT_IMG_CACHE));
     return;
   }
 

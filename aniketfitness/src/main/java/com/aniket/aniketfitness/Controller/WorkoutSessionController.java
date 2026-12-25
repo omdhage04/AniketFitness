@@ -98,9 +98,11 @@ public class WorkoutSessionController {
                 .body(Map.of("message", "Today's workout is already submitted and locked."));
         }
 
-        List<ExerciseSubmission> completed = payload.exercises().stream().filter(ExerciseSubmission::completed).toList();
+        List<ExerciseSubmission> completed = payload.exercises().stream()
+            .filter(ex -> ex.completed() && parseUuidBytes(ex.exerciseId()) != null)
+            .toList();
         if (completed.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Tick at least one exercise before submitting."));
+            return ResponseEntity.badRequest().body(Map.of("message", "Tick at least one valid exercise before submitting."));
         }
 
         UUID sessionId = UUID.randomUUID();
