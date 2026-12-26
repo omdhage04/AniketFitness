@@ -4,11 +4,13 @@ name: AniketFitness CI Pipeline
 on:
   push:
     branches:
-      - test
+      - testing
+      - main
 
   pull_request:
     branches:
-      - test
+      - testing
+      - main
 
 permissions:
   contents: read
@@ -36,6 +38,8 @@ jobs:
       SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/aniket
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
+      GOOGLE_CLIENT_ID: ci-dummy-google-client-id
+      GOOGLE_CLIENT_SECRET: ci-dummy-google-client-secret
 
     steps:
       - name: Checkout Source Code
