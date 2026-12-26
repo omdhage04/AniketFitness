@@ -5,12 +5,12 @@ on:
   push:
     branches:
       - testing
-      - main
+      - deployment
 
   pull_request:
     branches:
       - testing
-      - main
+      - deployment
 
 permissions:
   contents: read
