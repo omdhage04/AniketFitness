@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'aniketfitness-static-v10';
+const STATIC_CACHE = 'aniketfitness-static-v11';
 const WORKOUT_IMG_CACHE = 'aniketfitness-workouts-v1';
 const CDN_CACHE = 'aniketfitness-cdn-v1';
 
