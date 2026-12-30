@@ -33,6 +33,13 @@ public class SchemaMigrationRunner implements ApplicationRunner {
         ensureColumn("client_membership", "delay_payment_until", "DATE NULL");
         ensureColumn("client_membership", "delay_note", "VARCHAR(255) NULL");
         ensureColumn("client_membership", "delayed_at", "DATE NULL");
+        ensureColumn("client_profile", "date_of_birth", "DATE NULL");
+        ensureColumn("client_profile", "whatsapp_number", "VARCHAR(20) NULL");
+        ensureColumn("client_profile", "house_no", "VARCHAR(80) NULL");
+        ensureColumn("client_profile", "building_name", "VARCHAR(120) NULL");
+        ensureColumn("client_profile", "street", "VARCHAR(160) NULL");
+        ensureColumn("client_profile", "area", "VARCHAR(120) NULL");
+        ensureColumn("client_profile", "city", "VARCHAR(80) NULL");
         seedSimpleWorkoutCatalog();
     }
 

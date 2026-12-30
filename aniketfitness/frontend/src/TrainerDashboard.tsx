@@ -104,6 +104,13 @@ type ClientDetail = {
     fullName: string;
     email: string;
     phone: string;
+    whatsappNumber?: string;
+    dob?: string;
+    houseNo?: string;
+    buildingName?: string;
+    street?: string;
+    area?: string;
+    city?: string;
     age: number | null;
     memberCode: string;
     heightCm?: number | null;
@@ -2873,9 +2880,13 @@ export default function TrainerDashboard({
                             </span>
                           </div>
                         )}
-                        {clientDetail.profile.phone && <small>Phone: {clientDetail.profile.phone}</small>}
+                        {clientDetail.profile.phone && <small>Contact: {clientDetail.profile.phone}</small>}
+                        {clientDetail.profile.whatsappNumber && (
+                          <small>WhatsApp: {clientDetail.profile.whatsappNumber}</small>
+                        )}
                         <small>
                           {[
+                            clientDetail.profile.dob ? `DOB ${clientDetail.profile.dob}` : null,
                             clientDetail.profile.age ? `Age ${clientDetail.profile.age}` : null,
                             clientDetail.profile.heightCm ? `${clientDetail.profile.heightCm} cm` : null,
                             clientDetail.profile.sex || null,
@@ -2883,6 +2894,20 @@ export default function TrainerDashboard({
                             .filter(Boolean)
                             .join(" · ") || "Profile details pending"}
                         </small>
+                        {(() => {
+                          const addressParts = [
+                            clientDetail.profile.houseNo,
+                            clientDetail.profile.buildingName,
+                            clientDetail.profile.street,
+                            clientDetail.profile.area,
+                            clientDetail.profile.city,
+                          ]
+                            .map((part) => (part || "").trim())
+                            .filter(Boolean);
+                          return addressParts.length > 0 ? (
+                            <small>Address: {addressParts.join(", ")}</small>
+                          ) : null;
+                        })()}
                         {clientDetail.profile.goals && <small>Goals: {clientDetail.profile.goals}</small>}
                         <div className="client-report-note" style={{ marginTop: 8 }}>
                           <Icon name="clipboard" size={14} />

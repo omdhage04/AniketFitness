@@ -1,14 +1,38 @@
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import gymHero from "./assets/gym-hero.jpg";
 import BrandLogo from "./BrandLogo";
+import { calculateAgeFromDob, saveExtendedProfile } from "./utils/profileStorage";
 import "./auth.css";
 
 type Screen = "index" | "login" | "signup" | "verify" | "welcome";
-type IconName = "arrow" | "back" | "bolt" | "check" | "google" | "lock" | "sun" | "moon" | "mail" | "user" | "calendar";
+type IconName =
+  | "arrow"
+  | "back"
+  | "bolt"
+  | "check"
+  | "google"
+  | "lock"
+  | "sun"
+  | "moon"
+  | "mail"
+  | "user"
+  | "calendar"
+  | "phone"
+  | "home"
+  | "pin";
 type SignupData = {
   displayName: string;
   email: string;
   age: string;
+  dob: string;
+  gender: string;
+  contactNumber: string;
+  whatsappNumber: string;
+  houseNo: string;
+  buildingName: string;
+  street: string;
+  area: string;
+  city: string;
   healthCondition: string;
   healthNote: string;
 };
@@ -110,6 +134,21 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
       <>
         <rect x="3" y="5" width="18" height="16" rx="3" />
         <path d="M16 3v4M8 3v4M3 10h18" />
+      </>
+    ),
+    phone: (
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.2a2 2 0 0 1 2.11-.45c.84.3 1.72.51 2.62.63A2 2 0 0 1 22 16.92Z" />
+    ),
+    home: (
+      <>
+        <path d="m3 10.5 9-7 9 7" />
+        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+      </>
+    ),
+    pin: (
+      <>
+        <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" />
+        <circle cx="12" cy="10" r="2.5" />
       </>
     ),
   };
@@ -399,6 +438,12 @@ function SignupScreen({
   onToggleDark: () => void;
 }) {
   const [health, setHealth] = useState("None");
+  const [gender, setGender] = useState("Male");
+  const [dob, setDob] = useState("");
+  const [age, setAge] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [sameAsContact, setSameAsContact] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => {
     const err = new URLSearchParams(window.location.search).get("error");
@@ -407,21 +452,76 @@ function SignupScreen({
     return "";
   });
 
+  function handleDobChange(value: string) {
+    setDob(value);
+    const computed = calculateAgeFromDob(value);
+    if (computed) {
+      setAge(computed);
+    }
+    setError("");
+  }
+
+  function handleContactChange(value: string) {
+    setContactNumber(value);
+    if (sameAsContact) {
+      setWhatsappNumber(value);
+    }
+    setError("");
+  }
+
+  function handleSameAsContactChange(checked: boolean) {
+    setSameAsContact(checked);
+    if (checked) {
+      setWhatsappNumber(contactNumber);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
     const displayName = String(data.get("name") ?? "").trim();
-    const age = String(data.get("age") ?? "").trim();
+    const dobValue = dob.trim();
+    const ageValue = age.trim();
+    const contactValue = contactNumber.trim();
+    const whatsappValue = (sameAsContact ? contactNumber : whatsappNumber).trim();
     const emailValue = String(data.get("email") ?? "").trim();
+    const houseNo = String(data.get("house-no") ?? "").trim();
+    const buildingName = String(data.get("building-name") ?? "").trim();
+    const street = String(data.get("street") ?? "").trim();
+    const area = String(data.get("area") ?? "").trim();
+    const city = String(data.get("city") ?? "").trim();
     const healthNote = String(data.get("health-note") ?? "").trim();
 
     if (displayName.length < 2) {
       setError("Enter your full name");
       return;
     }
+    if (!dobValue) {
+      setError("Select your date of birth");
+      return;
+    }
+    const ageNum = Number(ageValue);
+    if (!ageValue || Number.isNaN(ageNum) || ageNum < 10 || ageNum > 120) {
+      setError("Enter a valid age between 10 and 120");
+      return;
+    }
+    const contactDigits = contactValue.replace(/\D/g, "");
+    if (contactDigits.length < 10) {
+      setError("Enter a valid 10-digit contact number");
+      return;
+    }
+    const whatsappDigits = whatsappValue.replace(/\D/g, "");
+    if (whatsappDigits.length < 10) {
+      setError("Enter a valid 10-digit WhatsApp number");
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
       setError("Enter a valid email address");
+      return;
+    }
+    if (!houseNo || !street || !area || !city) {
+      setError("Please fill in your residential address details");
       return;
     }
 
@@ -430,13 +530,33 @@ function SignupScreen({
     const payload: SignupData = {
       displayName,
       email: emailValue,
-      age,
+      age: ageValue,
+      dob: dobValue,
+      gender,
+      contactNumber: contactValue,
+      whatsappNumber: whatsappValue,
+      houseNo,
+      buildingName,
+      street,
+      area,
+      city,
       healthCondition: health,
       healthNote,
     };
 
     try {
       await authRequest("/auth/signup/send-otp", payload);
+      saveExtendedProfile(emailValue, {
+        dob: dobValue,
+        gender,
+        contactNumber: contactValue,
+        whatsappNumber: whatsappValue,
+        houseNo,
+        buildingName,
+        street,
+        area,
+        city,
+      });
       setEmail(emailValue);
       setSignupData(payload);
       navigate(`/verify?mode=signup&email=${encodeURIComponent(emailValue)}`);
@@ -495,10 +615,14 @@ function SignupScreen({
         </div>
 
         <form className="signup-form" onSubmit={submit}>
-          <div className="two-fields">
-            <div>
-              <label className="sr-only" htmlFor="name">
-                Full name
+          <div className="form-section">
+            <div className="form-section__header">
+              <span className="form-section__title">Personal Information</span>
+            </div>
+
+            <div className="form-field">
+              <label className="field-label" htmlFor="name">
+                Full Name
               </label>
               <div className="input-wrap input-wrap--pill">
                 <span className="input-leading-icon" aria-hidden="true">
@@ -507,58 +631,246 @@ function SignupScreen({
                 <input
                   id="name"
                   name="name"
-                  placeholder="Full name"
+                  placeholder="Enter your full name"
                   autoComplete="name"
+                  onChange={() => setError("")}
                   required
                 />
               </div>
             </div>
-            <div className="age-field">
-              <label className="sr-only" htmlFor="age">
-                Age
+
+            <div className="two-fields two-fields--balanced">
+              <div className="form-field">
+                <label className="field-label" htmlFor="dob">
+                  Date of Birth
+                </label>
+                <div className="input-wrap input-wrap--pill">
+                  <span className="input-leading-icon" aria-hidden="true">
+                    <Icon name="calendar" size={17} />
+                  </span>
+                  <input
+                    id="dob"
+                    name="dob"
+                    type="date"
+                    max={new Date().toISOString().split("T")[0]}
+                    value={dob}
+                    onChange={(e) => handleDobChange(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-field age-field">
+                <label className="field-label" htmlFor="age">
+                  Age
+                </label>
+                <div className="input-wrap input-wrap--pill">
+                  <input
+                    id="age"
+                    name="age"
+                    type="number"
+                    inputMode="numeric"
+                    min="10"
+                    max="120"
+                    placeholder="Age"
+                    value={age}
+                    onChange={(e) => {
+                      setAge(e.target.value);
+                      setError("");
+                    }}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <fieldset className="form-field">
+              <legend className="field-label">Gender</legend>
+              <div className="gender-options">
+                {["Male", "Female", "Other"].map((item) => (
+                  <button
+                    className={gender === item ? "selected" : ""}
+                    type="button"
+                    key={item}
+                    aria-pressed={gender === item}
+                    onClick={() => setGender(item)}
+                  >
+                    {gender === item && <Icon name="check" size={14} />}
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="form-field">
+              <label className="field-label" htmlFor="contact-number">
+                Contact Number
               </label>
               <div className="input-wrap input-wrap--pill">
                 <span className="input-leading-icon" aria-hidden="true">
-                  <Icon name="calendar" size={17} />
+                  <Icon name="phone" size={17} />
                 </span>
                 <input
-                  id="age"
-                  name="age"
-                  type="number"
-                  inputMode="numeric"
-                  min="10"
-                  max="120"
-                  placeholder="Age"
+                  id="contact-number"
+                  name="contact-number"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="10-digit mobile number"
+                  autoComplete="tel"
+                  value={contactNumber}
+                  onChange={(e) => handleContactChange(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="form-field">
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="whatsapp-number">
+                  WhatsApp Number
+                </label>
+                <label className="same-as-toggle">
+                  <input
+                    type="checkbox"
+                    checked={sameAsContact}
+                    onChange={(e) => handleSameAsContactChange(e.target.checked)}
+                  />
+                  <span>Same as contact</span>
+                </label>
+              </div>
+              <div className="input-wrap input-wrap--pill">
+                <span className="input-leading-icon" aria-hidden="true">
+                  <Icon name="phone" size={17} />
+                </span>
+                <input
+                  id="whatsapp-number"
+                  name="whatsapp-number"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="10-digit WhatsApp number"
+                  value={sameAsContact ? contactNumber : whatsappNumber}
+                  readOnly={sameAsContact}
+                  onChange={(e) => {
+                    setWhatsappNumber(e.target.value);
+                    setError("");
+                  }}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="form-field">
+              <label className="field-label" htmlFor="signup-email">
+                Email ID
+              </label>
+              <div className={`input-wrap input-wrap--pill ${error ? "has-error" : ""}`}>
+                <span className="input-leading-icon" aria-hidden="true">
+                  <Icon name="mail" size={17} />
+                </span>
+                <input
+                  id="signup-email"
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  placeholder="Enter your email address"
+                  autoComplete="email"
+                  onChange={() => setError("")}
                   required
                 />
               </div>
             </div>
           </div>
 
-          <div>
-            <label className="sr-only" htmlFor="signup-email">
-              Email address
-            </label>
-            <div className={`input-wrap input-wrap--pill ${error ? "has-error" : ""}`}>
-              <span className="input-leading-icon" aria-hidden="true">
-                <Icon name="mail" size={17} />
-              </span>
-              <input
-                id="signup-email"
-                name="email"
-                type="email"
-                inputMode="email"
-                placeholder="Enter your email address"
-                autoComplete="email"
-                onChange={() => setError("")}
-                required
-              />
+          <div className="form-section">
+            <div className="form-section__header">
+              <span className="form-section__title">Residential Address</span>
             </div>
-            {error && (
-              <p className="error-text" role="alert">
-                {error}
-              </p>
-            )}
+
+            <div className="two-fields two-fields--equal">
+              <div className="form-field">
+                <label className="field-label" htmlFor="house-no">
+                  House / Flat No.
+                </label>
+                <div className="input-wrap input-wrap--pill">
+                  <span className="input-leading-icon" aria-hidden="true">
+                    <Icon name="home" size={17} />
+                  </span>
+                  <input
+                    id="house-no"
+                    name="house-no"
+                    placeholder="e.g. A-204"
+                    onChange={() => setError("")}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-field">
+                <label className="field-label" htmlFor="building-name">
+                  Building / Apartment
+                </label>
+                <div className="input-wrap input-wrap--pill">
+                  <input
+                    id="building-name"
+                    name="building-name"
+                    placeholder="Building name"
+                    onChange={() => setError("")}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="form-field">
+              <label className="field-label" htmlFor="street">
+                Street
+              </label>
+              <div className="input-wrap input-wrap--pill">
+                <input
+                  id="street"
+                  name="street"
+                  placeholder="Street / Road name"
+                  autoComplete="street-address"
+                  onChange={() => setError("")}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="two-fields two-fields--equal">
+              <div className="form-field">
+                <label className="field-label" htmlFor="area">
+                  Area / Locality
+                </label>
+                <div className="input-wrap input-wrap--pill">
+                  <input
+                    id="area"
+                    name="area"
+                    placeholder="Area / Locality"
+                    onChange={() => setError("")}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-field">
+                <label className="field-label" htmlFor="city">
+                  City
+                </label>
+                <div className="input-wrap input-wrap--pill">
+                  <span className="input-leading-icon" aria-hidden="true">
+                    <Icon name="pin" size={17} />
+                  </span>
+                  <input
+                    id="city"
+                    name="city"
+                    placeholder="City"
+                    autoComplete="address-level2"
+                    onChange={() => setError("")}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           <fieldset>
@@ -586,6 +898,12 @@ function SignupScreen({
               />
             )}
           </fieldset>
+
+          {error && (
+            <p className="error-text" role="alert">
+              {error}
+            </p>
+          )}
 
           <label className="consent">
             <input type="checkbox" required />

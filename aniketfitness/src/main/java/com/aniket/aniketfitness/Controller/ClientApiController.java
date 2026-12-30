@@ -227,6 +227,13 @@ public class ClientApiController {
         userMap.put("email", user.getEmail() != null ? user.getEmail() : "");
         userMap.put("phone", user.getPhone() != null ? user.getPhone() : "");
         userMap.put("age", user.getAge());
+        userMap.put("dob", profileMap.get("dob"));
+        userMap.put("whatsappNumber", profileMap.get("whatsappNumber"));
+        userMap.put("houseNo", profileMap.get("houseNo"));
+        userMap.put("buildingName", profileMap.get("buildingName"));
+        userMap.put("street", profileMap.get("street"));
+        userMap.put("area", profileMap.get("area"));
+        userMap.put("city", profileMap.get("city"));
         userMap.put("heightCm", profileMap.get("heightCm"));
         userMap.put("sex", profileMap.get("sex"));
         userMap.put("goals", profileMap.get("goals"));
@@ -582,14 +589,52 @@ public class ClientApiController {
         String medicalNotes = body.get("medicalNotes") != null ? String.valueOf(body.get("medicalNotes")).trim() : null;
         if (medicalNotes != null && medicalNotes.length() > 1000) medicalNotes = medicalNotes.substring(0, 1000);
 
+        LocalDate dob = null;
+        Object dobObj = body.get("dob");
+        if (dobObj != null && !String.valueOf(dobObj).isBlank()) {
+            try {
+                dob = LocalDate.parse(String.valueOf(dobObj).trim());
+            } catch (Exception ex) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Enter a valid date of birth."));
+            }
+        }
+
+        Object whatsappObj = body.get("whatsappNumber");
+        String whatsappRaw = whatsappObj != null ? String.valueOf(whatsappObj).trim() : "";
+        String whatsappNumber = null;
+        if (!whatsappRaw.isEmpty()) {
+            whatsappNumber = normalizePhone(whatsappRaw);
+            if (whatsappNumber == null) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Enter a valid 10-digit WhatsApp number or E.164 format."));
+            }
+        }
+
+        String houseNo = trimTo(body.get("houseNo"), 80);
+        String buildingName = trimTo(body.get("buildingName"), 120);
+        String street = trimTo(body.get("street"), 160);
+        String area = trimTo(body.get("area"), 120);
+        String city = trimTo(body.get("city"), 80);
+
         try {
             users.saveAndFlush(user);
             byte[] uidBytes = toBytes(uid);
             jdbc.update(
-                "INSERT INTO client_profile (user_id, sex, height_cm, goals, medical_notes) VALUES (?, ?, ?, ?, ?) " +
-                "ON DUPLICATE KEY UPDATE sex = VALUES(sex), height_cm = VALUES(height_cm), goals = VALUES(goals), medical_notes = VALUES(medical_notes)",
+                "INSERT INTO client_profile (" +
+                "user_id, date_of_birth, sex, whatsapp_number, house_no, building_name, street, area, city, height_cm, goals, medical_notes" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                "ON DUPLICATE KEY UPDATE " +
+                "date_of_birth = VALUES(date_of_birth), sex = VALUES(sex), whatsapp_number = VALUES(whatsapp_number), " +
+                "house_no = VALUES(house_no), building_name = VALUES(building_name), street = VALUES(street), " +
+                "area = VALUES(area), city = VALUES(city), height_cm = VALUES(height_cm), goals = VALUES(goals), medical_notes = VALUES(medical_notes)",
                 uidBytes,
+                dob != null ? java.sql.Date.valueOf(dob) : null,
                 (sex == null || sex.isEmpty()) ? null : sex,
+                whatsappNumber,
+                houseNo,
+                buildingName,
+                street,
+                area,
+                city,
                 heightCm,
                 (goals == null || goals.isEmpty()) ? null : goals,
                 (medicalNotes == null || medicalNotes.isEmpty()) ? null : medicalNotes
@@ -1180,17 +1225,32 @@ public class ClientApiController {
 
     private Map<String, Object> fetchClientProfile(User user, byte[] uidBytes) {
         Map<String, Object> map = new HashMap<>();
+        map.put("dob", "");
+        map.put("whatsappNumber", "");
+        map.put("houseNo", "");
+        map.put("buildingName", "");
+        map.put("street", "");
+        map.put("area", "");
+        map.put("city", "");
         map.put("heightCm", null);
         map.put("sex", "");
         map.put("goals", "");
         map.put("medicalNotes", "");
         try {
             List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT height_cm, sex, goals, medical_notes FROM client_profile WHERE user_id = ? LIMIT 1",
+                "SELECT date_of_birth, whatsapp_number, house_no, building_name, street, area, city, " +
+                "height_cm, sex, goals, medical_notes FROM client_profile WHERE user_id = ? LIMIT 1",
                 uidBytes
             );
             if (!rows.isEmpty()) {
                 Map<String, Object> r = rows.get(0);
+                map.put("dob", r.get("date_of_birth") != null ? String.valueOf(r.get("date_of_birth")) : "");
+                map.put("whatsappNumber", r.get("whatsapp_number") != null ? String.valueOf(r.get("whatsapp_number")) : "");
+                map.put("houseNo", r.get("house_no") != null ? String.valueOf(r.get("house_no")) : "");
+                map.put("buildingName", r.get("building_name") != null ? String.valueOf(r.get("building_name")) : "");
+                map.put("street", r.get("street") != null ? String.valueOf(r.get("street")) : "");
+                map.put("area", r.get("area") != null ? String.valueOf(r.get("area")) : "");
+                map.put("city", r.get("city") != null ? String.valueOf(r.get("city")) : "");
                 map.put("heightCm", r.get("height_cm"));
                 map.put("sex", r.get("sex") != null ? String.valueOf(r.get("sex")) : "");
                 map.put("goals", r.get("goals") != null ? String.valueOf(r.get("goals")) : "");
@@ -1198,6 +1258,13 @@ public class ClientApiController {
             }
         } catch (DataAccessException ignored) { }
         return map;
+    }
+
+    private static String trimTo(Object raw, int maxLen) {
+        if (raw == null) return null;
+        String trimmed = String.valueOf(raw).trim();
+        if (trimmed.isEmpty()) return null;
+        return trimmed.length() > maxLen ? trimmed.substring(0, maxLen) : trimmed;
     }
 
     private static String normalizePhone(Object raw) {

@@ -7,7 +7,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.nio.ByteBuffer;
 import java.security.SecureRandom;
+import java.sql.Date;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -87,6 +89,15 @@ public class Authentication {
     public ResponseEntity<Map<String, String>> sendSignupOtp(
         @RequestParam String displayName, @RequestParam String email,
         @RequestParam Integer age,
+        @RequestParam(required = false) String dob,
+        @RequestParam(required = false) String gender,
+        @RequestParam(required = false) String contactNumber,
+        @RequestParam(required = false) String whatsappNumber,
+        @RequestParam(required = false) String houseNo,
+        @RequestParam(required = false) String buildingName,
+        @RequestParam(required = false) String street,
+        @RequestParam(required = false) String area,
+        @RequestParam(required = false) String city,
         @RequestParam(required = false) String healthCondition,
         @RequestParam(required = false) String healthNote,
         HttpServletRequest request
@@ -101,8 +112,27 @@ public class Authentication {
         if (users.existsByEmailIgnoreCase(normalizedEmail)) {
             return error(HttpStatus.CONFLICT, "An account already uses this email. Please sign in.");
         }
+        LocalDate parsedDob = parseDate(dob);
+        String normalizedContact = normalizePhone(contactNumber);
+        if (contactNumber != null && !contactNumber.isBlank() && normalizedContact == null) {
+            return error(HttpStatus.BAD_REQUEST, "Enter a valid 10-digit contact number or E.164 format (e.g. +919876543210).");
+        }
+        String normalizedWhatsapp = normalizePhone(whatsappNumber);
+        if (whatsappNumber != null && !whatsappNumber.isBlank() && normalizedWhatsapp == null) {
+            return error(HttpStatus.BAD_REQUEST, "Enter a valid 10-digit WhatsApp number or E.164 format (e.g. +919876543210).");
+        }
+        String cleanGender = trimTo(gender, 24);
+        String cleanHouseNo = trimTo(houseNo, 80);
+        String cleanBuilding = trimTo(buildingName, 120);
+        String cleanStreet = trimTo(street, 160);
+        String cleanArea = trimTo(area, 120);
+        String cleanCity = trimTo(city, 80);
         String medicalNotes = formatMedicalNotes(healthCondition, healthNote);
-        PendingSignup signup = new PendingSignup(normalizedEmail, name, age, medicalNotes);
+        PendingSignup signup = new PendingSignup(
+            normalizedEmail, name, age, parsedDob, cleanGender,
+            normalizedContact, normalizedWhatsapp != null ? normalizedWhatsapp : normalizedContact,
+            cleanHouseNo, cleanBuilding, cleanStreet, cleanArea, cleanCity, medicalNotes
+        );
         return issueOtp(request.getSession(true), normalizedEmail, "SIGNUP", signup);
     }
 
@@ -127,23 +157,38 @@ public class Authentication {
             user.setEmail(signup.email());
             user.setFullName(signup.displayName());
             user.setAge(signup.age());
+            if (signup.contactNumber() != null && !signup.contactNumber().isBlank()) {
+                user.setPhone(signup.contactNumber());
+            }
             user.setRole(User.Role.CLIENT);
             user.setIsActive(true);
             user = users.save(user);
-            if (signup.medicalNotes() != null && !signup.medicalNotes().isBlank()) {
-                try {
-                    jdbc.update(
-                        "INSERT INTO client_profile (user_id, medical_notes) VALUES (?, ?) " +
-                        "ON DUPLICATE KEY UPDATE medical_notes = VALUES(medical_notes)",
-                        toBytes(user.getId()), signup.medicalNotes()
-                    );
-                } catch (DataAccessException ignored) {
-                    // Optional client_profile table may not be initialized in lightweight test environments.
-                }
+            try {
+                jdbc.update(
+                    "INSERT INTO client_profile (" +
+                    "user_id, date_of_birth, sex, whatsapp_number, house_no, building_name, street, area, city, medical_notes" +
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                    "ON DUPLICATE KEY UPDATE " +
+                    "date_of_birth = VALUES(date_of_birth), sex = VALUES(sex), whatsapp_number = VALUES(whatsapp_number), " +
+                    "house_no = VALUES(house_no), building_name = VALUES(building_name), street = VALUES(street), " +
+                    "area = VALUES(area), city = VALUES(city), medical_notes = VALUES(medical_notes)",
+                    toBytes(user.getId()),
+                    signup.dob() != null ? Date.valueOf(signup.dob()) : null,
+                    signup.gender(),
+                    signup.whatsappNumber(),
+                    signup.houseNo(),
+                    signup.buildingName(),
+                    signup.street(),
+                    signup.area(),
+                    signup.city(),
+                    signup.medicalNotes()
+                );
+            } catch (DataAccessException ignored) {
+                // Optional client_profile table may not be initialized in lightweight test environments.
             }
             return authenticate(request, user);
         } catch (DataIntegrityViolationException ex) {
-            return error(HttpStatus.CONFLICT, "An account already uses this email. Please sign in.");
+            return error(HttpStatus.CONFLICT, "An account already uses this email or phone number. Please sign in.");
         }
     }
 
@@ -238,6 +283,31 @@ public class Authentication {
         return note.isEmpty() ? condition : condition + ": " + note;
     }
 
+    private static String normalizePhone(String raw) {
+        if (raw == null) return null;
+        String cleaned = raw.replaceAll("[\\s()-]+", "").trim();
+        if (cleaned.isEmpty()) return null;
+        if (cleaned.matches("^[0-9]{10}$")) return "+91" + cleaned;
+        if (cleaned.matches("^\\+[1-9][0-9]{7,14}$")) return cleaned;
+        return null;
+    }
+
+    private static LocalDate parseDate(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return LocalDate.parse(raw.trim());
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private static String trimTo(String raw, int maxLen) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return null;
+        return trimmed.length() > maxLen ? trimmed.substring(0, maxLen) : trimmed;
+    }
+
     private static byte[] toBytes(UUID uuid) {
         ByteBuffer buf = ByteBuffer.wrap(new byte[16]);
         buf.putLong(uuid.getMostSignificantBits());
@@ -245,7 +315,21 @@ public class Authentication {
         return buf.array();
     }
 
-    private record PendingSignup(String email, String displayName, Integer age, String medicalNotes) { }
+    private record PendingSignup(
+        String email,
+        String displayName,
+        Integer age,
+        LocalDate dob,
+        String gender,
+        String contactNumber,
+        String whatsappNumber,
+        String houseNo,
+        String buildingName,
+        String street,
+        String area,
+        String city,
+        String medicalNotes
+    ) { }
     private record OtpChallenge(String email, String purpose, String codeHash, Instant expiresAt, int attempts, PendingSignup signup) {
         OtpChallenge withAttempts(int count) { return new OtpChallenge(email, purpose, codeHash, expiresAt, count, signup); }
     }

@@ -213,14 +213,23 @@ public class TrainerApiController {
 
         try {
             List<Map<String, Object>> profRows = jdbc.queryForList(
-                "SELECT height_cm, sex, goals, medical_notes FROM client_profile WHERE user_id = ? LIMIT 1",
+                "SELECT date_of_birth, whatsapp_number, house_no, building_name, street, area, city, " +
+                "height_cm, sex, goals, medical_notes FROM client_profile WHERE user_id = ? LIMIT 1",
                 cidBytes
             );
             if (!profRows.isEmpty()) {
-                profile.put("heightCm", profRows.get(0).get("height_cm"));
-                profile.put("sex", profRows.get(0).get("sex"));
-                profile.put("goals", profRows.get(0).get("goals"));
-                profile.put("medicalNotes", profRows.get(0).get("medical_notes"));
+                Map<String, Object> r = profRows.get(0);
+                profile.put("dob", r.get("date_of_birth") != null ? String.valueOf(r.get("date_of_birth")) : "");
+                profile.put("whatsappNumber", r.get("whatsapp_number") != null ? String.valueOf(r.get("whatsapp_number")) : "");
+                profile.put("houseNo", r.get("house_no") != null ? String.valueOf(r.get("house_no")) : "");
+                profile.put("buildingName", r.get("building_name") != null ? String.valueOf(r.get("building_name")) : "");
+                profile.put("street", r.get("street") != null ? String.valueOf(r.get("street")) : "");
+                profile.put("area", r.get("area") != null ? String.valueOf(r.get("area")) : "");
+                profile.put("city", r.get("city") != null ? String.valueOf(r.get("city")) : "");
+                profile.put("heightCm", r.get("height_cm"));
+                profile.put("sex", r.get("sex"));
+                profile.put("goals", r.get("goals"));
+                profile.put("medicalNotes", r.get("medical_notes"));
             }
         } catch (DataAccessException ignored) { }
 

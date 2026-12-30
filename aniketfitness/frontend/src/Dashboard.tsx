@@ -12,6 +12,11 @@ import {
   SNAPSHOT_KEYS,
 } from "./utils/offlineStore";
 import { canShowIosInstallGuide } from "./utils/iosPwa";
+import {
+  calculateAgeFromDob,
+  loadExtendedProfile,
+  saveExtendedProfile,
+} from "./utils/profileStorage";
 
 type ExerciseItem = {
   exerciseId: string;
@@ -105,6 +110,13 @@ type DashboardData = {
     firstName: string;
     email: string;
     phone?: string;
+    whatsappNumber?: string;
+    dob?: string;
+    houseNo?: string;
+    buildingName?: string;
+    street?: string;
+    area?: string;
+    city?: string;
     age: number | null;
     heightCm?: number | null;
     sex?: string;
@@ -476,10 +488,17 @@ export default function Dashboard({
 
   const [profileForm, setProfileForm] = useState({
     fullName: "",
+    dob: "",
     age: "",
     phone: "",
+    whatsappNumber: "",
     heightCm: "",
     sex: "",
+    houseNo: "",
+    buildingName: "",
+    street: "",
+    area: "",
+    city: "",
     goals: "",
     medicalNotes: "",
   });
@@ -535,12 +554,20 @@ export default function Dashboard({
         }
         return next;
       });
+      const savedExt = loadExtendedProfile(json.user.email || "");
       setProfileForm({
         fullName: json.user.fullName || "",
+        dob: json.user.dob || savedExt.dob || "",
         age: json.user.age != null ? String(json.user.age) : "",
-        phone: json.user.phone || "",
+        phone: json.user.phone || savedExt.contactNumber || "",
+        whatsappNumber: json.user.whatsappNumber || savedExt.whatsappNumber || json.user.phone || "",
         heightCm: json.user.heightCm != null ? String(json.user.heightCm) : "",
-        sex: json.user.sex || "",
+        sex: json.user.sex || savedExt.gender || "",
+        houseNo: json.user.houseNo || savedExt.houseNo || "",
+        buildingName: json.user.buildingName || savedExt.buildingName || "",
+        street: json.user.street || savedExt.street || "",
+        area: json.user.area || savedExt.area || "",
+        city: json.user.city || savedExt.city || "",
         goals: json.user.goals || "",
         medicalNotes: json.user.medicalNotes || "",
       });
@@ -868,7 +895,34 @@ export default function Dashboard({
     if (savingProfile) return;
     setSavingProfile(true);
     try {
-      const res = await postJson("/api/client/profile", profileForm);
+      const emailKey = data?.user.email || "";
+      saveExtendedProfile(emailKey, {
+        dob: profileForm.dob,
+        gender: profileForm.sex,
+        contactNumber: profileForm.phone,
+        whatsappNumber: profileForm.whatsappNumber,
+        houseNo: profileForm.houseNo,
+        buildingName: profileForm.buildingName,
+        street: profileForm.street,
+        area: profileForm.area,
+        city: profileForm.city,
+      });
+      const res = await postJson("/api/client/profile", {
+        fullName: profileForm.fullName,
+        dob: profileForm.dob,
+        age: profileForm.age,
+        phone: profileForm.phone,
+        whatsappNumber: profileForm.whatsappNumber,
+        heightCm: profileForm.heightCm,
+        sex: profileForm.sex,
+        houseNo: profileForm.houseNo,
+        buildingName: profileForm.buildingName,
+        street: profileForm.street,
+        area: profileForm.area,
+        city: profileForm.city,
+        goals: profileForm.goals,
+        medicalNotes: profileForm.medicalNotes,
+      });
       announce((res.message as string) || "Profile updated");
       await fetchDashboard();
     } catch (err) {
@@ -2318,7 +2372,7 @@ export default function Dashboard({
                     </div>
 
                     <form className="modal-form" onSubmit={handleProfileSubmit}>
-                      <h4>Edit Profile Details</h4>
+                      <h4>Personal Information</h4>
                       <div className="meas-grid">
                         <label>
                           <span>Full Name</span>
@@ -2327,6 +2381,23 @@ export default function Dashboard({
                             required
                             value={profileForm.fullName}
                             onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span>Date of Birth</span>
+                          <input
+                            type="date"
+                            max={new Date().toISOString().split("T")[0]}
+                            value={profileForm.dob}
+                            onChange={(e) => {
+                              const nextDob = e.target.value;
+                              const computedAge = calculateAgeFromDob(nextDob);
+                              setProfileForm({
+                                ...profileForm,
+                                dob: nextDob,
+                                age: computedAge || profileForm.age,
+                              });
+                            }}
                           />
                         </label>
                         <label>
@@ -2341,12 +2412,33 @@ export default function Dashboard({
                           />
                         </label>
                         <label>
-                          <span>Phone (E.164)</span>
+                          <span>Gender</span>
+                          <select
+                            value={profileForm.sex}
+                            onChange={(e) => setProfileForm({ ...profileForm, sex: e.target.value })}
+                          >
+                            <option value="">Prefer not to say</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        </label>
+                        <label>
+                          <span>Contact Number</span>
                           <input
-                            type="text"
+                            type="tel"
                             placeholder="+919876543210"
                             value={profileForm.phone}
                             onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span>WhatsApp Number</span>
+                          <input
+                            type="tel"
+                            placeholder="+919876543210"
+                            value={profileForm.whatsappNumber}
+                            onChange={(e) => setProfileForm({ ...profileForm, whatsappNumber: e.target.value })}
                           />
                         </label>
                         <label>
@@ -2362,18 +2454,58 @@ export default function Dashboard({
                           />
                         </label>
                       </div>
+
+                      <h4>Residential Address</h4>
+                      <div className="meas-grid">
+                        <label>
+                          <span>House / Flat No.</span>
+                          <input
+                            type="text"
+                            placeholder="e.g. A-204"
+                            value={profileForm.houseNo}
+                            onChange={(e) => setProfileForm({ ...profileForm, houseNo: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span>Building / Apartment</span>
+                          <input
+                            type="text"
+                            placeholder="Building name"
+                            value={profileForm.buildingName}
+                            onChange={(e) => setProfileForm({ ...profileForm, buildingName: e.target.value })}
+                          />
+                        </label>
+                      </div>
                       <label className="form-field-stack">
-                        <span>Gender</span>
-                        <select
-                          value={profileForm.sex}
-                          onChange={(e) => setProfileForm({ ...profileForm, sex: e.target.value })}
-                        >
-                          <option value="">Prefer not to say</option>
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
-                          <option value="Other">Other</option>
-                        </select>
+                        <span>Street</span>
+                        <input
+                          type="text"
+                          placeholder="Street / Road name"
+                          value={profileForm.street}
+                          onChange={(e) => setProfileForm({ ...profileForm, street: e.target.value })}
+                        />
                       </label>
+                      <div className="meas-grid">
+                        <label>
+                          <span>Area / Locality</span>
+                          <input
+                            type="text"
+                            placeholder="Area / Locality"
+                            value={profileForm.area}
+                            onChange={(e) => setProfileForm({ ...profileForm, area: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span>City</span>
+                          <input
+                            type="text"
+                            placeholder="City"
+                            value={profileForm.city}
+                            onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
+                          />
+                        </label>
+                      </div>
+
                       <label className="form-field-stack">
                         <span>Fitness Goals</span>
                         <input
